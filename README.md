@@ -1,12 +1,43 @@
 # FairQueue — Adaptive Fair Allocation & Scheduling Platform
 
-**FairQueue** is a multi-domain scheduling, resource allocation, and fairness research platform built on **Java 24**, **Spring Boot 3.5.x**, and a modern **HTML5 / CSS3 / Vanilla ES Modules** web interface powered by **Vite** and **Apache ECharts**.
+**FairQueue** is a multi-domain scheduling, resource allocation, and fairness research platform built on **Java 24**, **Spring Boot 3.5.x**, and a responsive **HTML5 / CSS3 / Vanilla ES Modules** web application powered by **Vite** and **Apache ECharts**.
 
 It demonstrates how **Adaptive Fair Allocation & Scheduling (AFAS)** prevents starvation of lower-urgency requests under heavy contention while maintaining strict resource capability compatibility, reproducible discrete-event simulation, and transparent decision auditing.
 
 ---
 
-## 1. Core Concepts & Mathematical Model
+## 1. Website Overview & User Experience
+
+The FairQueue web application (`fairqueue-frontend`) is designed as an **operations-grade, responsive single-page application (SPA)** using hash-based routing (`#/command-centre`, `#/allocation-explorer`, etc.) and communicating exclusively with the Java REST API (`/api/v1/**`) so that all scheduling math, AHP calculations, simulations, and JSON persistence remain 100% authoritative in Java.
+
+### Key Website Features
+- **Responsive Shell & Collapsible Navigation**:
+  - Desktop sticky sidebar (`248px`) grouped into **Operations**, **Policy & Domains**, **Research & Simulation**, and **Curriculum**, paired with a slide-over drawer (`#sidebar-toggle-btn`) for tablets and mobile screens (`<= 860px`).
+  - Live **Java Engine Connected** status indicator in the sidebar footer polling `/api/v1/health` and `/api/v1/application/status`.
+- **Sticky Telemetry Topbar**:
+  - Displays live **Active Domain**, **Active Scheduling Policy**, and **AFAS Weights (`wU / wA / wF`)** in tabular monospace (`JetBrains Mono`).
+  - Includes **`↻ Refresh`** (re-syncs live waiting times and aging previews with Java `Clock.systemUTC()`), **`? Page Tour`**, and **`⚙ Java Companion`**.
+- **Per-Page Interactive Guided Tours (`src/components/tour.js`)**:
+  - Available on **all 11 workspaces** via the **`? Page Tour`** button in the topbar.
+  - Spotlights key controls on the active page, explains what each section does in plain language and how it connects to the Java engine, and supports `Back`, `Next`, `Finish`, and `Esc` keyboard dismissal.
+- **3-Step Quick Start & Progressive Disclosure**:
+  - When the operational queue is empty, **Command Centre** presents a non-intrusive 3-step Quick Start banner (`1. Load Domain Sample` → `2. Allocate Next` → `3. Open Allocation Explorer`).
+  - Request and Resource registration forms collapse behind **`+ Add Request / Resource`** so the live queue and telemetry remain uncluttered.
+- **Collapsible Java Concept Companion (`src/components/companion.js`)**:
+  - Starts minimized as a compact floating **`JAVA Concept Companion`** pill in the bottom-right corner (`#companion-pill`) so it never obscures forms.
+  - Expands into a draggable panel with **`Inspect Target`** (a document capture-phase inspector that highlights `[data-fq-component]` controls and explains their Java classes, execution flow, and live `.java` source-code excerpts without triggering API mutations) plus quick-check quizzes.
+  - Includes **`−` (Minimize)** and **`×` (Close)** controls to collapse back to the pill at any time.
+- **Interactive Data Visualizations (`src/components/charts.js`)**:
+  - Powered by **Apache ECharts 5** with `ResizeObserver` auto-resizing for:
+    - AHP weight breakdown donut charts
+    - Policy comparison bar charts (Average Wait, Max Wait, Bypasses, Max Fairness Debt)
+    - Experiment Lab multi-axis Wait vs. Jain's Fairness Index charts
+    - 2D Parameter Sweep Heatmaps (`HeatmapMatrixData` computed in Java)
+    - Pareto Frontier scatter plots (Pareto-efficient vs. dominated configurations)
+
+---
+
+## 2. Core Concepts & Mathematical Model
 
 ### Adaptive Fair Allocation & Scheduling (AFAS)
 At each allocation opportunity, `DefaultQueueEngine` evaluates every eligible `WAITING` request $i$ that has at least one compatible `AVAILABLE` resource using the linear weighted AFAS score:
@@ -14,7 +45,7 @@ At each allocation opportunity, `DefaultQueueEngine` evaluates every eligible `W
 $$S(i) = w_U \cdot U(i) + w_A \cdot A(i) + w_F \cdot F(i)$$
 
 Where:
-- **$U(i) \in [0, 1]$ — Normalized Urgency**: Computed deterministically by domain-specific `DomainAdapter` rules (e.g., Healthcare triage tiers, Banking priority tiers, Education advising tiers, Government citizen services).
+- **$U(i) \in [0, 1]$ — Normalized Urgency**: Computed deterministically by domain-specific `DomainAdapter` rules (Healthcare triage tiers, Banking priority tiers, Education advising tiers, Government citizen services).
 - **$A(i) \in [0, 1]$ — Normalized Aging**: Advances linearly with waiting duration $t_{\text{wait}}$ relative to the configured aging saturation window $T_{\text{sat}}$:
   $$A(i) = \min\left(1.0,\ \frac{t_{\text{wait}}(i)}{T_{\text{sat}}}\right)$$
 - **$F(i) \in [0, 1]$ — Normalized Fairness Debt**: Centralized postponement compensation owned by `FairnessDebtManager` in `fairqueue-core`. Whenever an eligible `WAITING` request is bypassed in favor of another candidate, its integer debt increases by `incrementStep` (capped at `maxDebt`), and clears to `0` when service starts.
@@ -46,44 +77,58 @@ In the **AHP Policy Studio**, users enter Saaty $1\text{--}9$ pairwise compariso
 
 ---
 
-## 2. Architecture & Tech Stack
+## 3. All 11 Website Workspaces
+
+| # | Workspace | Route | What You Can Do |
+| :-: | :--- | :--- | :--- |
+| 1 | **Command Centre** | `#/command-centre` | View live KPIs, switch policies/strategies, load domain samples, register requests/resources, run `Allocate Next` (with `Idempotency-Key` protection), and step requests through `Start` → `Complete` / `Cancel` / `Expire`. |
+| 2 | **Allocation Explorer** | `#/allocation-explorer` | Audit every `AllocationDecisionRecord`: candidate rank, $U(i)$, $A(i)$, $F(i)$, weights, final score, bypassed debt updates, and ineligibility reasons. |
+| 3 | **Fairness Timeline** | `#/fairness-timeline` | Filter by request and inspect chronological `QueueTimelineEvent` records from arrival to terminal state. |
+| 4 | **Domain Explorer** | `#/domain-explorer` | Inspect Healthcare, Banking, Education, and Government profiles, urgency mappings, default resources, and persist custom domain overrides. |
+| 5 | **AHP Policy Studio** | `#/ahp-policy-studio` | Configure Saaty $1\text{--}9$ pairwise comparisons, inspect the $3\times 3$ reciprocal matrix and Consistency Ratio, and save/duplicate/rename/delete/apply weight profiles. |
+| 6 | **Policy Comparison** | `#/policy-comparison` | Run identical-workload simulations across all 5 policies (plus an optional extra weight profile) with ECharts comparison charts. |
+| 7 | **Scenario Builder** | `#/scenario-builder` | Author, validate against Java domain rules, duplicate, and persist `CustomScenario` workloads. |
+| 8 | **Experiment Lab** | `#/experiment-lab` | Launch asynchronous deterministic or stochastic multi-repetition experiments with live progress polling, cancellation, and CSV/PDF export. |
+| 9 | **Experiment Reports** | `#/experiment-reports` | Browse saved `ExperimentReport`s or transient drill-down reports from the Research Lab and download Java-generated CSV and PDF 1.4 files. |
+| 10 | **Advanced Research Lab** | `#/advanced-research-lab` | Preview and run 6 parameter sweep types, inspect Java-computed 2D heatmaps and Pareto frontier scatter plots, and drill into any combination. |
+| 11 | **Concept Explorer** | `#/concept-explorer` | Search all 13 FairQueue concepts, filter Java OOP syllabus modules, read live `.java` source excerpts, and test scores in the AFAS Sandbox. |
+
+---
+
+## 4. Architecture & Project Structure
 
 ### Multi-Module Maven Reactor (Java 24)
 | Module | Role |
 | :--- | :--- |
 | `fairqueue-core` | Zero-dependency core engine (`DefaultQueueEngine` with `ReentrantLock`), policies, AHP math, `FairnessDebtManager`, `DomainRegistry`, operational metrics. |
 | `fairqueue-simulation` | Discrete-event simulation (`SimulatedClock`, `WorkloadComparisonRunner`, `ExperimentRunner`, `ParameterSweepRunner`, `ParetoAnalyzer`), atomic JSON persistence (`FairQueueDataStore`), and dependency-free CSV & PDF 1.4 exporters. |
-| `fairqueue-application` | UI-agnostic `FairQueueApplicationService`, domain adapters (`Healthcare`, `Banking`, `Education`, `Government`), `PolicyCatalog`, `ConceptCatalog`, `WebComponentRegistry`, and `SourceExcerptReader`. |
-| `fairqueue-api` | **Spring Boot 3.5.16** REST API (`/api/v1/**`), bounded `AsyncJobService`, `IdempotencyCache` for `Allocate Next`, `GlobalExceptionHandler`, CORS, and binary CSV/PDF streaming. |
+| `fairqueue-application` | UI-agnostic `FairQueueApplicationService`, domain adapters, `PolicyCatalog`, `ConceptCatalog`, `WebComponentRegistry`, and `SourceExcerptReader`. |
+| `fairqueue-api` | **Spring Boot 3.5.16** REST API (`/api/v1/**`), bounded `AsyncJobService`, `IdempotencyCache`, `GlobalExceptionHandler`, CORS, and binary CSV/PDF streaming. |
 | `fairqueue-demo` | Legacy JavaFX 24 desktop shell (kept intact during migration). |
 | `fairqueue-tests` | Cross-module integration & workflow test suites. |
 
-### Web Frontend (`fairqueue-frontend`)
-- **HTML5 + Modern CSS3 + Vanilla ES Modules** (no heavyweight framework lock-in)
-- **Vite 6** dev server (`http://localhost:5173`) with `/api` proxy to `http://localhost:8080`
-- **Apache ECharts 5** for interactive bar/line charts, 2D parameter sweep heatmaps, and Pareto scatter plots
-- **Per-Page Guided Tours** (`? Page Tour` in the topbar on every page)
-- **Collapsible Java Concept Companion**: Starts as a compact bottom-right `JAVA Concept Companion` pill; expands into a draggable inspector with `Inspect Target` mode (capture-phase DOM inspection) and live `.java` source-code excerpts from the repository.
+### Frontend Directory Structure (`fairqueue-frontend`)
+```text
+fairqueue-frontend/
+├── index.html                  # App shell, sidebar, topbar, companion pill & tour modal
+├── package.json                # Vite 6 + ECharts 5
+├── vite.config.js              # Dev server (:5173) + /api proxy to :8080
+└── src/
+    ├── main.js                 # Hash router, global bootstrap, topbar & tour wiring
+    ├── api/client.js           # Typed fetch wrapper + binary CSV/PDF download helper
+    ├── state/store.js          # Global reactive state & topbar telemetry sync
+    ├── styles/main.css         # Responsive SaaS design system, badges, tour & companion CSS
+    ├── components/
+    │   ├── charts.js           # Apache ECharts lifecycle & ResizeObserver wrapper
+    │   ├── companion.js        # Collapsible/draggable Java Concept Companion + Inspect Target
+    │   ├── tour.js             # Per-page interactive guided tour for all 11 workspaces
+    │   └── ui.js               # Toast notifications, modal dialog, formatters, XSS escaping
+    └── workspaces/             # 11 modular ES workspace views
+```
 
 ---
 
-## 3. All 11 Workspaces
-
-1. **Command Centre** — Live queue & resource telemetry, 3-step Quick Start, policy/strategy switching, request/resource registration, `Allocate Next`, and lifecycle actions (`Start`, `Complete`, `Cancel`, `Expire`).
-2. **Allocation Explorer** — Audit trail of every `AllocationDecisionRecord`, candidate score breakdowns ($w_U U + w_A A + w_F F$), bypassed debt updates, and ineligibility reasons.
-3. **Fairness Timeline** — Per-request chronological `QueueTimelineEvent` viewer.
-4. **Domain Explorer** — Inspect and switch between Healthcare, Banking, Education, and Government profiles, plus persistent configuration overrides.
-5. **AHP Policy Studio** — Saaty $1\text{--}9$ pairwise matrix, $CR$ verification, custom weight creation, and profile CRUD.
-6. **Policy Comparison** — Identical-workload side-by-side simulation across all 5 policies.
-7. **Scenario Builder** — Author, validate, duplicate, and persist `CustomScenario` workloads.
-8. **Experiment Lab** — Configure and run asynchronous deterministic/stochastic experiments with progress polling and cancellation.
-9. **Experiment Reports** — View saved or transient drill-down reports and export CSV/PDF.
-10. **Advanced Research Lab** — Configure 6 parameter sweep types, inspect 2D heatmaps & Pareto frontiers, and drill into combinations.
-11. **Concept Explorer** — Searchable catalog of 13 FairQueue concepts, Java OOP syllabus modules, live `.java` source excerpts, and an interactive AFAS score sandbox.
-
----
-
-## 4. Running & Testing
+## 5. Running & Testing
 
 ### Prerequisites
 - **Java 24** (`JAVA_HOME` configured)
@@ -115,5 +160,5 @@ npm run build
 
 ---
 
-## 5. REST API Reference
+## 6. REST API Reference
 See [API_CONTRACT.md](API_CONTRACT.md) for the complete `/api/v1` endpoint specification, request/response DTOs, and error envelope (`ApiError`) details.
