@@ -56,11 +56,17 @@ export function updateTopbarAndHealth(status) {
   const weightsBadge = document.getElementById('top-weights-badge');
   const recoveryBanner = document.getElementById('recovery-banner');
 
-  if (domainBadge) domainBadge.textContent = status.activeDomain?.domainName || 'Baseline';
-  if (policyBadge) policyBadge.textContent = status.activePolicy?.name || '—';
+  if (domainBadge) {
+    const rawDom = status.activeDomain?.domainName || 'Baseline';
+    domainBadge.textContent = rawDom.split('/')[0].trim();
+  }
+  if (policyBadge) {
+    const rawPol = status.activePolicy?.name || '—';
+    policyBadge.textContent = rawPol.replace(/\s*\([^)]*\)/g, '').trim();
+  }
   if (weightsBadge && status.activeWeightProfile) {
     const w = status.activeWeightProfile;
-    weightsBadge.textContent = `${w.urgencyWeight.toFixed(2)} / ${w.agingWeight.toFixed(2)} / ${w.fairnessDebtWeight.toFixed(2)}`;
+    weightsBadge.textContent = `${w.urgencyWeight.toFixed(2)}/${w.agingWeight.toFixed(2)}/${w.fairnessDebtWeight.toFixed(2)}`;
   }
   if (recoveryBanner) {
     if (status.recoveryWarnings && status.recoveryWarnings.length > 0) {

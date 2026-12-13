@@ -1,15 +1,32 @@
 import { api } from '../api/client.js';
 import { store, setGlobalStatus, refreshGlobalState } from '../state/store.js';
-import { escapeHtml, fmtNum, fmtPct, fmtTime, showToast } from '../components/ui.js';
+import { escapeHtml, fmtNum, fmtPct, openModal, showToast } from '../components/ui.js';
 
+let activeTab = 'queue';
 let statusFilter = 'ALL';
 let searchQuery = '';
 let allocating = false;
-let showAddForms = false;
 
 export async function renderCommandCentre(root) {
   const status = store.status || (await refreshGlobalState(true));
   const config = store.config;
+
+  const m = status.metrics || {};
+  const snapshot = status.snapshot || { requests: [], resources: [] };
+  const requests = snapshot.requests || [];
+  const resources = snapshot.resources || [];
+  const hasRequests = requests.length > 0;
+
+  const filteredRequests = requests.filter((r) => {
+    const matchStatus = statusFilter === 'ALL' || r.status === statusFilter;
+    const q = searchQuery.trim().toLowerCase();
+    const matchQ =
+      !q ||
+      r.requestId.toLowerCase().includes(q) ||
+      (r.label || '').toLowerCase().includes(q) ||
+      (r.serviceCategory || '').toLowerCase().includes(q);
+    return matchStatus && matchQ;
+  });
 
   const schedOptions = (config?.schedulingPolicies || [])
     .map(
@@ -25,37 +42,22 @@ export async function renderCommandCentre(root) {
     )
     .join('');
 
-  const m = status.metrics || {};
-  const snapshot = status.snapshot || { requests: [], resources: [] };
-  const filteredRequests = (snapshot.requests || []).filter((r) => {
-    const matchStatus = statusFilter === 'ALL' || r.status === statusFilter;
-    const q = searchQuery.trim().toLowerCase();
-    const matchQ =
-      !q ||
-      r.requestId.toLowerCase().includes(q) ||
-      (r.label || '').toLowerCase().includes(q) ||
-      (r.serviceCategory || '').toLowerCase().includes(q);
-    return matchStatus && matchQ;
-  });
-
-  const hasRequests = (snapshot.requests || []).length > 0;
-
   root.innerHTML = `
     ${
       !hasRequests
         ? `
       <div id="cc-quickstart-card" class="quickstart-banner">
         <div>
-          <strong style="font-size:14px;">Welcome to FairQueue Command Centre</strong>
+          <strong style="font-size:14px;">Get Started in 3 Clicks</strong>
           <div class="quickstart-steps">
-            <span><span class="quickstart-step-num">1</span>Click <strong>Load Domain Sample</strong> to populate requests &amp; resources</span>
-            <span><span class="quickstart-step-num">2</span>Click <strong>Allocate Next</strong> to run AFAS scoring</span>
-            <span><span class="quickstart-step-num">3</span>Open <strong>Allocation Explorer</strong> to audit the math</span>
+            <span><span class="quickstart-step-num">1</span>Click <strong>Load Sample</strong> to add realistic requests</span>
+            <span><span class="quickstart-step-num">2</span>Click <strong>Allocate Next</strong> to assign the top request</span>
+            <span><span class="quickstart-step-num">3</span>Check <strong>Allocation Explorer</strong> to see why it won</span>
           </div>
         </div>
         <div class="toolbar">
-          <button id="cc-qs-sample-btn" class="btn btn-primary btn-sm">Load Domain Sample</button>
-          <button id="cc-qs-tour-btn" class="btn btn-secondary btn-sm">Take Page Tour</button>
+          <button id="cc-qs-sample-btn" class="btn btn-primary btn-sm">Load Sample</button>
+          <button id="cc-qs-tour-btn" class="btn btn-secondary btn-sm">Take Tour</button>
         </div>
       </div>`
         : ''
@@ -63,199 +65,114 @@ export async function renderCommandCentre(root) {
 
     <div class="kpi-grid">
       <div class="kpi-card">
-        <div class="kpi-label">Waiting / Total</div>
-        <div class="kpi-value">${m.waitingRequests ?? 0} <span class="muted" style="font-size:14px;">/ ${m.totalRequests ?? 0}</span></div>
+        <div class="kpi-label">Waiting in Queue</div>
+        <div class="kpi-value">${m.waitingRequests ?? 0}</div>
         <div class="kpi-meta">${m.assignedRequests ?? 0} assigned &bull; ${m.servingRequests ?? 0} serving</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Completed</div>
         <div class="kpi-value">${m.completedRequests ?? 0}</div>
-        <div class="kpi-meta">${m.cancelledRequests ?? 0} cancelled &bull; ${m.expiredRequests ?? 0} expired</div>
+        <div class="kpi-meta">${m.totalRequests ?? 0} total requests</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Avg / Max Wait</div>
+        <div class="kpi-label">Average Wait</div>
         <div class="kpi-value">${fmtNum(m.averageWaitingSeconds, 1)}s</div>
         <div class="kpi-meta">Max: ${fmtNum(m.maxWaitingSeconds, 1)}s</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Resource Utilization</div>
-        <div class="kpi-value">${fmtPct(m.availableCapacityUtilizationRatio ?? m.resourceUtilizationRatio, 1)}</div>
-        <div class="kpi-meta">${m.availableResources ?? 0} avail &bull; ${m.busyResources ?? 0} busy &bull; ${m.offlineResources ?? 0} offline</div>
+        <div class="kpi-label">Available Resources</div>
+        <div class="kpi-value">${m.availableResources ?? 0} <span class="muted" style="font-size:14px;">/ ${m.totalResources ?? 0}</span></div>
+        <div class="kpi-meta">Util: ${fmtPct(m.availableCapacityUtilizationRatio ?? m.resourceUtilizationRatio, 0)}</div>
       </div>
     </div>
 
     <div class="card">
       <div class="card-header">
-        <h2 class="card-title">Engine Controls &amp; Allocation</h2>
         <div class="toolbar">
-          <button id="cc-toggle-forms-btn" class="btn btn-secondary btn-sm">${showAddForms ? 'Hide Add Forms' : '+ Add Request / Resource'}</button>
-          <button id="cc-sample-btn" class="btn btn-secondary btn-sm">Load Domain Sample</button>
-          <button id="cc-reset-btn" class="btn btn-danger btn-sm">Reset Queue</button>
           <button id="cc-allocate-next-btn" class="btn btn-primary" data-fq-component="cc-allocate-next">
             Allocate Next &rarr;
           </button>
+          <button id="cc-sample-btn" class="btn btn-secondary btn-sm">Load Sample</button>
+          <button id="cc-new-req-btn" class="btn btn-secondary btn-sm">+ New Request</button>
+          <button id="cc-new-res-btn" class="btn btn-secondary btn-sm">+ New Resource</button>
         </div>
-      </div>
-      <div class="card-body">
-        <div class="form-row">
-          <div class="field">
-            <label for="cc-sched-select">Scheduling Policy</label>
-            <select id="cc-sched-select" class="select" data-fq-component="cc-policy-selector">${schedOptions}</select>
-          </div>
-          <div class="field">
-            <label for="cc-res-select">Resource Selection Strategy</label>
-            <select id="cc-res-select" class="select">${resOptions}</select>
-          </div>
-          <div class="field">
-            <label>Aging &amp; Fairness Parameters</label>
-            <div class="input mono" style="background:var(--bg-subtle);">
-              Saturation: ${status.agingSaturationSeconds}s &bull; Max Debt: ${status.maxDebt} &bull; Step: +${status.debtIncrementStep}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="grid-2" ${showAddForms ? '' : 'hidden'}>
-      <div class="card">
-        <div class="card-header"><h2 class="card-title">Register Request</h2></div>
-        <div class="card-body">
-          <form id="cc-req-form">
-            <div class="form-row">
-              <div class="field">
-                <label for="cc-req-id">Request ID</label>
-                <input id="cc-req-id" class="input mono" required value="${escapeHtml(status.suggestedNextRequestId || 'REQ-001')}" />
-              </div>
-              <div class="field">
-                <label for="cc-req-cat">Service Category</label>
-                <input id="cc-req-cat" class="input" required value="GENERAL" />
-              </div>
-            </div>
-            <div class="form-row">
-              <div class="field">
-                <label for="cc-req-label">Label</label>
-                <input id="cc-req-label" class="input" placeholder="e.g., Patient Triage" />
-              </div>
-              <div class="field">
-                <label for="cc-req-caps">Required Capabilities (comma-sep)</label>
-                <input id="cc-req-caps" class="input mono" value="GENERAL" />
-              </div>
-            </div>
-            <div class="form-row">
-              <div class="field">
-                <label for="cc-req-urg">Normalized Urgency [0.0 &ndash; 1.0]</label>
-                <input id="cc-req-urg" class="input mono" type="number" step="0.05" min="0" max="1" value="0.50" required />
-              </div>
-              <div class="field" style="justify-content:flex-end;">
-                <button type="submit" class="btn btn-primary">Register Request</button>
-              </div>
-            </div>
-          </form>
-        </div>
+        <button id="cc-reset-btn" class="btn btn-ghost btn-sm" style="color:#b91c1c;">Reset Queue</button>
       </div>
 
-      <div class="card">
-        <div class="card-header"><h2 class="card-title">Register Service Resource</h2></div>
-        <div class="card-body">
-          <form id="cc-res-form">
-            <div class="form-row">
-              <div class="field">
-                <label for="cc-res-id">Resource ID</label>
-                <input id="cc-res-id" class="input mono" required value="${escapeHtml(status.suggestedNextResourceId || 'RES-01')}" />
-              </div>
-              <div class="field">
-                <label for="cc-res-name">Display Name</label>
-                <input id="cc-res-name" class="input" required value="Service Desk 1" />
-              </div>
-            </div>
-            <div class="form-row">
-              <div class="field">
-                <label for="cc-res-caps">Capabilities (comma-sep)</label>
-                <input id="cc-res-caps" class="input mono" value="GENERAL" />
-              </div>
-              <div class="field" style="justify-content:flex-end;">
-                <button type="submit" class="btn btn-secondary">Register Resource</button>
-              </div>
-            </div>
-          </form>
-        </div>
+      <div class="tab-bar" role="tablist">
+        <button class="tab-btn ${activeTab === 'queue' ? 'active' : ''}" data-tab="queue">Queue (${requests.length})</button>
+        <button class="tab-btn ${activeTab === 'resources' ? 'active' : ''}" data-tab="resources">Resources (${resources.length})</button>
+        <button class="tab-btn ${activeTab === 'policy' ? 'active' : ''}" data-tab="policy">Policy &amp; Settings</button>
+        <button class="tab-btn ${activeTab === 'activity' ? 'active' : ''}" data-tab="activity">Activity</button>
       </div>
-    </div>
 
-    <div class="card" data-fq-component="cc-queue-table">
-      <div class="card-header">
-        <h2 class="card-title">Live Queue (${filteredRequests.length})</h2>
-        <div class="toolbar">
-          <input id="cc-search-input" class="input" style="width:190px;" placeholder="Search ID, label, category..." value="${escapeHtml(searchQuery)}" />
-          <select id="cc-status-filter" class="select" style="width:140px;">
-            ${['ALL', 'WAITING', 'ASSIGNED', 'SERVING', 'COMPLETED', 'CANCELLED', 'EXPIRED']
-              .map((s) => `<option value="${s}" ${statusFilter === s ? 'selected' : ''}>${s}</option>`)
+      ${
+        activeTab === 'queue'
+          ? `
+        <div style="padding:10px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;" data-fq-component="cc-queue-table">
+          <div class="toolbar">
+            ${['ALL', 'WAITING', 'ASSIGNED', 'SERVING', 'COMPLETED']
+              .map(
+                (s) =>
+                  `<button class="btn btn-sm ${statusFilter === s ? 'btn-primary' : 'btn-ghost'} cc-pill-filter" data-status="${s}">${s === 'ALL' ? 'All' : s.charAt(0) + s.slice(1).toLowerCase()}</button>`
+              )
               .join('')}
-          </select>
+          </div>
+          <input id="cc-search-input" class="input" style="width:210px;" placeholder="Search request..." value="${escapeHtml(searchQuery)}" />
         </div>
-      </div>
-      <div class="table-wrap">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Label / Category</th>
-              <th>Capabilities</th>
-              <th>U(i)</th>
-              <th>A(i)</th>
-              <th>Debt F(i)</th>
-              <th>Wait</th>
-              <th>Status</th>
-              <th>Resource</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${
-              filteredRequests.length === 0
-                ? `<tr><td colspan="10" class="muted" style="text-align:center;padding:20px;">No requests match the current filter. Load a domain sample or register a request above.</td></tr>`
-                : filteredRequests
-                    .map(
-                      (r) => `
-                  <tr>
-                    <td class="mono"><strong>${escapeHtml(r.requestId)}</strong></td>
-                    <td>
-                      <div>${escapeHtml(r.label || r.requestId)}</div>
-                      <div class="muted" style="font-size:11px;">${escapeHtml(r.serviceCategory)}</div>
-                    </td>
-                    <td class="mono" style="font-size:11.5px;">${escapeHtml((r.requiredCapabilities || []).join(', '))}</td>
-                    <td class="mono">${fmtNum(r.normalizedUrgency, 2)}</td>
-                    <td class="mono">${fmtNum(r.agingPreview, 2)}</td>
-                    <td class="mono">${r.fairnessDebt}</td>
-                    <td class="mono">${fmtNum(r.waitingSeconds, 1)}s</td>
-                    <td><span class="badge badge-${escapeHtml(r.status)}">${escapeHtml(r.status)}</span></td>
-                    <td class="mono">${escapeHtml(r.assignedResourceId || '—')}</td>
-                    <td>
-                      <div class="toolbar">
-                        ${r.status === 'ASSIGNED' ? `<button class="btn btn-sm btn-primary cc-act" data-act="start" data-id="${escapeHtml(r.requestId)}">Start</button>` : ''}
-                        ${r.status === 'SERVING' ? `<button class="btn btn-sm btn-primary cc-act" data-act="complete" data-id="${escapeHtml(r.requestId)}">Complete</button>` : ''}
-                        ${['WAITING', 'ASSIGNED', 'SERVING'].includes(r.status) ? `<button class="btn btn-sm btn-danger cc-act" data-act="cancel" data-id="${escapeHtml(r.requestId)}">Cancel</button>` : ''}
-                        ${r.status === 'WAITING' ? `<button class="btn btn-sm btn-secondary cc-act" data-act="expire" data-id="${escapeHtml(r.requestId)}">Expire</button>` : ''}
-                      </div>
-                    </td>
-                  </tr>`
-                    )
-                    .join('')
-            }
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="grid-2">
-      <div class="card">
-        <div class="card-header"><h2 class="card-title">Service Resources (${(snapshot.resources || []).length})</h2></div>
         <div class="table-wrap">
           <table class="data-table">
             <thead>
               <tr>
-                <th>ID</th>
-                <th>Name</th>
+                <th>Request</th>
+                <th>Status</th>
+                <th>Wait &amp; Priority</th>
+                <th>Resource</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${
+                filteredRequests.length === 0
+                  ? `<tr><td colspan="5" class="muted" style="text-align:center;padding:28px;">No requests in this view. Click <strong>Load Sample</strong> or <strong>+ New Request</strong> above.</td></tr>`
+                  : filteredRequests
+                      .map(
+                        (r) => `
+                    <tr>
+                      <td>
+                        <div><strong class="mono">${escapeHtml(r.requestId)}</strong> &middot; ${escapeHtml(r.label || r.serviceCategory)}</div>
+                        <div class="muted" style="font-size:11.5px;">${escapeHtml(r.serviceCategory)} &bull; Needs: <span class="mono">${escapeHtml((r.requiredCapabilities || []).join(', '))}</span></div>
+                      </td>
+                      <td><span class="badge badge-${escapeHtml(r.status)}">${escapeHtml(r.status)}</span></td>
+                      <td class="mono" style="font-size:12px;">
+                        ${fmtNum(r.waitingSeconds, 1)}s &bull; U=${fmtNum(r.normalizedUrgency, 2)} &bull; Debt=${r.fairnessDebt}
+                      </td>
+                      <td class="mono">${escapeHtml(r.assignedResourceId || '—')}</td>
+                      <td>
+                        <div class="toolbar">
+                          ${r.status === 'ASSIGNED' ? `<button class="btn btn-sm btn-primary cc-act" data-act="start" data-id="${escapeHtml(r.requestId)}">Start Service</button>` : ''}
+                          ${r.status === 'SERVING' ? `<button class="btn btn-sm btn-primary cc-act" data-act="complete" data-id="${escapeHtml(r.requestId)}">Complete</button>` : ''}
+                          ${['WAITING', 'ASSIGNED', 'SERVING'].includes(r.status) ? `<button class="btn btn-sm btn-ghost cc-act" data-act="cancel" data-id="${escapeHtml(r.requestId)}">Cancel</button>` : ''}
+                        </div>
+                      </td>
+                    </tr>`
+                      )
+                      .join('')
+              }
+            </tbody>
+          </table>
+        </div>`
+          : ''
+      }
+
+      ${
+        activeTab === 'resources'
+          ? `
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Resource</th>
                 <th>Capabilities</th>
                 <th>Status</th>
                 <th>Completed</th>
@@ -264,15 +181,14 @@ export async function renderCommandCentre(root) {
             </thead>
             <tbody>
               ${
-                (snapshot.resources || []).length === 0
-                  ? `<tr><td colspan="6" class="muted" style="text-align:center;padding:16px;">No resources registered.</td></tr>`
-                  : (snapshot.resources || [])
+                resources.length === 0
+                  ? `<tr><td colspan="5" class="muted" style="text-align:center;padding:28px;">No resources registered. Click <strong>Load Sample</strong> or <strong>+ New Resource</strong>.</td></tr>`
+                  : resources
                       .map(
                         (res) => `
                     <tr>
-                      <td class="mono"><strong>${escapeHtml(res.resourceId)}</strong></td>
-                      <td>${escapeHtml(res.displayName)}</td>
-                      <td class="mono" style="font-size:11.5px;">${escapeHtml((res.capabilities || []).join(', '))}</td>
+                      <td><strong class="mono">${escapeHtml(res.resourceId)}</strong> &middot; ${escapeHtml(res.displayName)}</td>
+                      <td class="mono" style="font-size:12px;">${escapeHtml((res.capabilities || []).join(', '))}</td>
                       <td><span class="badge badge-${escapeHtml(res.status)}">${escapeHtml(res.status)}</span></td>
                       <td class="mono">${res.completedCount}</td>
                       <td>
@@ -281,7 +197,7 @@ export async function renderCommandCentre(root) {
                             ? `<button class="btn btn-sm btn-secondary cc-res-toggle" data-id="${escapeHtml(res.resourceId)}" data-next="OFFLINE">Set Offline</button>`
                             : res.status === 'OFFLINE'
                               ? `<button class="btn btn-sm btn-primary cc-res-toggle" data-id="${escapeHtml(res.resourceId)}" data-next="AVAILABLE">Set Available</button>`
-                              : `<span class="muted mono" style="font-size:11px;">Serving ${escapeHtml(res.currentRequestId || '')}</span>`
+                              : `<span class="muted mono" style="font-size:11.5px;">Serving ${escapeHtml(res.currentRequestId || '')}</span>`
                         }
                       </td>
                     </tr>`
@@ -290,66 +206,84 @@ export async function renderCommandCentre(root) {
               }
             </tbody>
           </table>
-        </div>
-      </div>
+        </div>`
+          : ''
+      }
 
-      <div class="card">
-        <div class="card-header"><h2 class="card-title">Engine Activity Feed</h2></div>
-        <div class="card-body" style="max-height:260px;overflow-y:auto;">
+      ${
+        activeTab === 'policy'
+          ? `
+        <div class="card-body">
+          <div class="form-row">
+            <div class="field">
+              <label for="cc-sched-select">Scheduling Policy</label>
+              <select id="cc-sched-select" class="select" data-fq-component="cc-policy-selector">${schedOptions}</select>
+            </div>
+            <div class="field">
+              <label for="cc-res-select">Resource Selection Strategy</label>
+              <select id="cc-res-select" class="select">${resOptions}</select>
+            </div>
+            <div class="field">
+              <label>Aging &amp; Fairness Parameters</label>
+              <div class="input mono" style="background:var(--bg-subtle);">
+                Saturation: ${status.agingSaturationSeconds}s &bull; Max Debt: ${status.maxDebt} &bull; Step: +${status.debtIncrementStep}
+              </div>
+            </div>
+          </div>
+          <p class="muted" style="margin:6px 0 0;font-size:12.5px;">
+            To customize AFAS weights via AHP pairwise comparisons, open <a href="#/ahp-policy-studio" style="color:var(--accent);font-weight:600;">AHP Policy Studio</a>.
+          </p>
+        </div>`
+          : ''
+      }
+
+      ${
+        activeTab === 'activity'
+          ? `
+        <div class="card-body" style="max-height:360px;overflow-y:auto;">
           ${
             (status.activityLog || []).length === 0
               ? `<p class="muted">No activity recorded yet.</p>`
               : `<ul style="margin:0;padding-left:18px;font-size:12.5px;">${(status.activityLog || [])
                   .slice(0, 25)
-                  .map((line) => `<li style="margin-bottom:4px;">${escapeHtml(line)}</li>`)
+                  .map((line) => `<li style="margin-bottom:5px;">${escapeHtml(line)}</li>`)
                   .join('')}</ul>`
           }
-        </div>
-      </div>
+        </div>`
+          : ''
+      }
     </div>
   `;
 
-  // Bindings
-  root.querySelector('#cc-sched-select')?.addEventListener('change', async (e) => {
-    try {
-      const updated = await api.updatePolicies({ schedulingPolicyId: e.target.value });
-      setGlobalStatus(updated);
-      showToast(`Switched scheduling policy to ${updated.activePolicy?.name}`);
+  // Tab & Filter bindings
+  root.querySelectorAll('.tab-btn').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      activeTab = btn.dataset.tab;
       renderCommandCentre(root);
-    } catch (err) {
-      showToast(err.message, true);
-    }
-  });
+    })
+  );
 
-  root.querySelector('#cc-res-select')?.addEventListener('change', async (e) => {
-    try {
-      const updated = await api.updatePolicies({ resourceSelectionPolicyId: e.target.value });
-      setGlobalStatus(updated);
-      showToast(`Switched resource strategy to ${updated.activeResourceStrategy?.name}`);
+  root.querySelectorAll('.cc-pill-filter').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      statusFilter = btn.dataset.status;
       renderCommandCentre(root);
-    } catch (err) {
-      showToast(err.message, true);
-    }
-  });
+    })
+  );
 
-  root.querySelector('#cc-toggle-forms-btn')?.addEventListener('click', () => {
-    showAddForms = !showAddForms;
+  root.querySelector('#cc-search-input')?.addEventListener('input', (e) => {
+    searchQuery = e.target.value;
     renderCommandCentre(root);
   });
 
-  root.querySelector('#cc-qs-sample-btn')?.addEventListener('click', () => {
-    root.querySelector('#cc-sample-btn')?.click();
-  });
-
-  root.querySelector('#cc-qs-tour-btn')?.addEventListener('click', () => {
-    document.getElementById('page-tour-btn')?.click();
-  });
+  // Quickstart & Toolbar bindings
+  root.querySelector('#cc-qs-sample-btn')?.addEventListener('click', () => root.querySelector('#cc-sample-btn')?.click());
+  root.querySelector('#cc-qs-tour-btn')?.addEventListener('click', () => document.getElementById('page-tour-btn')?.click());
 
   root.querySelector('#cc-sample-btn')?.addEventListener('click', async () => {
     try {
       const updated = await api.loadSample();
       setGlobalStatus(updated);
-      showToast('Loaded domain illustrative sample');
+      showToast('Loaded domain sample');
       renderCommandCentre(root);
     } catch (err) {
       showToast(err.message, true);
@@ -360,7 +294,7 @@ export async function renderCommandCentre(root) {
     try {
       const updated = await api.resetSession();
       setGlobalStatus(updated);
-      showToast('Operational queue reset');
+      showToast('Queue reset');
       renderCommandCentre(root);
     } catch (err) {
       showToast(err.message, true);
@@ -374,7 +308,11 @@ export async function renderCommandCentre(root) {
     try {
       const key = `alloc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       const res = await api.allocateNext(key);
-      showToast(res.explanation || `Allocation outcome: ${res.outcome}`);
+      if (res.allocated && res.decisionRecord) {
+        showToast(`Assigned ${res.decisionRecord.selectedRequestId} → ${res.decisionRecord.selectedResourceId}`);
+      } else {
+        showToast(`No allocation: ${res.outcome}`);
+      }
       await refreshGlobalState();
       renderCommandCentre(root);
     } catch (err) {
@@ -384,77 +322,131 @@ export async function renderCommandCentre(root) {
     }
   });
 
-  root.querySelector('#cc-req-form')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
+  // Modals for + New Request / + New Resource
+  root.querySelector('#cc-new-req-btn')?.addEventListener('click', () => {
+    openModal({
+      title: 'New Queue Request',
+      bodyHtml: `
+        <form id="mod-req-form">
+          <div class="form-row">
+            <div class="field"><label>Request ID</label><input id="m-req-id" class="input mono" required value="${escapeHtml(status.suggestedNextRequestId || 'REQ-001')}" /></div>
+            <div class="field"><label>Category</label><input id="m-req-cat" class="input" required value="GENERAL" /></div>
+          </div>
+          <div class="form-row">
+            <div class="field"><label>Label</label><input id="m-req-label" class="input" placeholder="e.g., Patient Triage" /></div>
+            <div class="field"><label>Required Capabilities</label><input id="m-req-caps" class="input mono" value="GENERAL" /></div>
+          </div>
+          <div class="field"><label>Normalized Urgency [0.0 – 1.0]</label><input id="m-req-urg" class="input mono" type="number" step="0.05" min="0" max="1" value="0.50" required /></div>
+        </form>
+      `,
+      footerHtml: `<button class="btn btn-primary" id="m-req-submit">Add Request</button>`,
+      onMount: (body, footer, close) => {
+        footer.querySelector('#m-req-submit').addEventListener('click', async () => {
+          try {
+            const reqId = body.querySelector('#m-req-id').value.trim();
+            await api.registerRequest({
+              requestId: reqId,
+              serviceCategory: body.querySelector('#m-req-cat').value.trim(),
+              label: body.querySelector('#m-req-label').value.trim(),
+              rawCapabilities: body.querySelector('#m-req-caps').value.trim(),
+              normalizedUrgency: Number(body.querySelector('#m-req-urg').value)
+            });
+            close();
+            showToast(`Added request ${reqId}`);
+            await refreshGlobalState();
+            renderCommandCentre(root);
+          } catch (err) {
+            showToast(err.message, true);
+          }
+        });
+      }
+    });
+  });
+
+  root.querySelector('#cc-new-res-btn')?.addEventListener('click', () => {
+    openModal({
+      title: 'New Service Resource',
+      bodyHtml: `
+        <form id="mod-res-form">
+          <div class="form-row">
+            <div class="field"><label>Resource ID</label><input id="m-res-id" class="input mono" required value="${escapeHtml(status.suggestedNextResourceId || 'RES-01')}" /></div>
+            <div class="field"><label>Display Name</label><input id="m-res-name" class="input" required value="Service Desk 1" /></div>
+          </div>
+          <div class="field"><label>Capabilities (comma-sep)</label><input id="m-res-caps" class="input mono" value="GENERAL" /></div>
+        </form>
+      `,
+      footerHtml: `<button class="btn btn-primary" id="m-res-submit">Add Resource</button>`,
+      onMount: (body, footer, close) => {
+        footer.querySelector('#m-res-submit').addEventListener('click', async () => {
+          try {
+            const resId = body.querySelector('#m-res-id').value.trim();
+            await api.registerResource({
+              resourceId: resId,
+              displayName: body.querySelector('#m-res-name').value.trim(),
+              rawCapabilities: body.querySelector('#m-res-caps').value.trim()
+            });
+            close();
+            showToast(`Added resource ${resId}`);
+            await refreshGlobalState();
+            renderCommandCentre(root);
+          } catch (err) {
+            showToast(err.message, true);
+          }
+        });
+      }
+    });
+  });
+
+  // Policy Tab bindings
+  root.querySelector('#cc-sched-select')?.addEventListener('change', async (e) => {
     try {
-      await api.registerRequest({
-        requestId: root.querySelector('#cc-req-id').value.trim(),
-        serviceCategory: root.querySelector('#cc-req-cat').value.trim(),
-        label: root.querySelector('#cc-req-label').value.trim(),
-        rawCapabilities: root.querySelector('#cc-req-caps').value.trim(),
-        normalizedUrgency: Number(root.querySelector('#cc-req-urg').value)
-      });
-      showToast('Request registered');
-      await refreshGlobalState();
+      const updated = await api.updatePolicies({ schedulingPolicyId: e.target.value });
+      setGlobalStatus(updated);
+      showToast(`Policy: ${updated.activePolicy?.name}`);
       renderCommandCentre(root);
     } catch (err) {
       showToast(err.message, true);
     }
   });
 
-  root.querySelector('#cc-res-form')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
+  root.querySelector('#cc-res-select')?.addEventListener('change', async (e) => {
     try {
-      await api.registerResource({
-        resourceId: root.querySelector('#cc-res-id').value.trim(),
-        displayName: root.querySelector('#cc-res-name').value.trim(),
-        rawCapabilities: root.querySelector('#cc-res-caps').value.trim()
-      });
-      showToast('Resource registered');
-      await refreshGlobalState();
+      const updated = await api.updatePolicies({ resourceSelectionPolicyId: e.target.value });
+      setGlobalStatus(updated);
+      showToast(`Strategy: ${updated.activeResourceStrategy?.name}`);
       renderCommandCentre(root);
     } catch (err) {
       showToast(err.message, true);
     }
   });
 
-  root.querySelector('#cc-search-input')?.addEventListener('input', (e) => {
-    searchQuery = e.target.value;
-    renderCommandCentre(root);
-  });
-
-  root.querySelector('#cc-status-filter')?.addEventListener('change', (e) => {
-    statusFilter = e.target.value;
-    renderCommandCentre(root);
-  });
-
-  root.querySelectorAll('.cc-act').forEach((btn) => {
+  // Row Actions
+  root.querySelectorAll('.cc-act').forEach((btn) =>
     btn.addEventListener('click', async () => {
       const { act, id } = btn.dataset;
       try {
         if (act === 'start') await api.startRequest(id);
         else if (act === 'complete') await api.completeRequest(id);
         else if (act === 'cancel') await api.cancelRequest(id);
-        else if (act === 'expire') await api.expireRequest(id);
-        showToast(`${act.toUpperCase()} executed for ${id}`);
+        showToast(`${id}: ${act}`);
         await refreshGlobalState();
         renderCommandCentre(root);
       } catch (err) {
         showToast(err.message, true);
       }
-    });
-  });
+    })
+  );
 
-  root.querySelectorAll('.cc-res-toggle').forEach((btn) => {
+  root.querySelectorAll('.cc-res-toggle').forEach((btn) =>
     btn.addEventListener('click', async () => {
       try {
         await api.updateResourceStatus(btn.dataset.id, btn.dataset.next);
-        showToast(`Resource ${btn.dataset.id} -> ${btn.dataset.next}`);
+        showToast(`${btn.dataset.id} → ${btn.dataset.next}`);
         await refreshGlobalState();
         renderCommandCentre(root);
       } catch (err) {
         showToast(err.message, true);
       }
-    });
-  });
+    })
+  );
 }
