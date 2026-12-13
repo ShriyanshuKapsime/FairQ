@@ -343,6 +343,10 @@ public class ExperimentAndResearchController {
     }
 
     private WorkloadResolution resolveWorkload(DomainProfile domain, String scenarioSource, String scenarioId) {
+        if ("CONTENTION_STRESS".equalsIgnoreCase(scenarioSource)) {
+            SimulationWorkload stress = FairQueueApplicationService.createContentionStressWorkload();
+            return new WorkloadResolution(stress, stress.getWorkloadId(), stress.getTitle());
+        }
         if ("CUSTOM".equalsIgnoreCase(scenarioSource) && scenarioId != null && !scenarioId.isBlank()) {
             CustomScenario custom = appService.findScenarioById(scenarioId)
                     .orElseThrow(() -> new ResourceNotFoundException("Unknown scenario ID: '" + scenarioId + "'"));

@@ -73,8 +73,8 @@ export async function renderExperimentReports(root) {
               <thead>
                 <tr>
                   <th>Policy</th>
+                  <th>Urgent Wait ${infoTip('Mean wait time for urgent requests (U >= 0.75).')}</th>
                   <th>Avg Wait</th>
-                  <th>Median</th>
                   <th>P95 Wait ${infoTip('95th percentile wait duration')}</th>
                   <th>Max Wait</th>
                   <th>Jain's Index ${infoTip('Wait-time fairness (1.0 = perfectly fair)')}</th>
@@ -88,8 +88,8 @@ export async function renderExperimentReports(root) {
                     (p) => `
                   <tr>
                     <td><strong>${escapeHtml(p.policyName)}</strong></td>
+                    <td class="mono"><strong>${fmtNum(p.urgentResponseTimeSeconds, 2)}s</strong></td>
                     <td class="mono">${fmtNum(p.averageWaitingSeconds, 2)}s</td>
-                    <td class="mono">${fmtNum(p.medianWaitingSeconds, 2)}s</td>
                     <td class="mono">${fmtNum(p.p95WaitingSeconds, 2)}s</td>
                     <td class="mono">${fmtNum(p.maxWaitingSeconds, 2)}s</td>
                     <td class="mono"><strong>${fmtNum(p.jainsFairnessIndex, 4)}</strong></td>
@@ -120,8 +120,8 @@ export async function renderExperimentReports(root) {
       xAxis: { type: 'category', data: prs.map((p) => p.policyName) },
       yAxis: { type: 'value', name: 'Seconds' },
       series: [
-        { name: 'Avg Wait', type: 'bar', data: prs.map((p) => Number((p.averageWaitingSeconds || 0).toFixed(2))), itemStyle: { color: '#1d4ed8' } },
-        { name: 'P95 Wait', type: 'bar', data: prs.map((p) => Number((p.p95WaitingSeconds || 0).toFixed(2))), itemStyle: { color: '#475569' } },
+        { name: 'Urgent Wait', type: 'bar', data: prs.map((p) => Number((p.urgentResponseTimeSeconds || 0).toFixed(2))), itemStyle: { color: '#1d4ed8' } },
+        { name: 'Avg Wait', type: 'bar', data: prs.map((p) => Number((p.averageWaitingSeconds || 0).toFixed(2))), itemStyle: { color: '#475569' } },
         { name: 'Max Wait', type: 'bar', data: prs.map((p) => Number((p.maxWaitingSeconds || 0).toFixed(2))), itemStyle: { color: '#9f1239' } }
       ]
     });

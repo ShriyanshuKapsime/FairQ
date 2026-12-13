@@ -108,9 +108,49 @@ public class SimulationAndScenarioController {
         }
 
         List<PolicyComparisonMetrics> rawResults = appService.runPolicyComparison(workload, targets);
-        List<PolicyComparisonMetricsDto> dtos = rawResults.stream()
-                .map(DtoMapper::toPolicyComparisonMetricsDto)
-                .toList();
+        List<PolicyComparisonMetricsDto> dtos = new ArrayList<>(rawResults.size());
+        com.fairqueue.simulation.ExperimentRunner expRunner = new com.fairqueue.simulation.ExperimentRunner();
+        for (int i = 0; i < rawResults.size(); i++) {
+            PolicyComparisonMetrics raw = rawResults.get(i);
+            PolicyComparisonTarget target = targets.get(i);
+            com.fairqueue.core.config.QueueProfile effective = target.resolveProfile(workload.getBaseProfile());
+            WeightProfile wp = effective.getWeightProfile();
+            com.fairqueue.simulation.ExperimentConfig expCfg = new com.fairqueue.simulation.ExperimentConfig(
+                    "cmp-" + i,
+                    "Comparison Supplemental",
+                    workload.getWorkloadId(),
+                    workload.getTitle(),
+                    workload.getWorkloadId(),
+                    workload.getTitle(),
+                    List.of(target.getTargetName()),
+                    effective.getResourceSelectionPolicy().getName(),
+                    wp.getProfileId(),
+                    wp.getLabel(),
+                    wp.getUrgencyWeight(),
+                    wp.getAgingWeight(),
+                    wp.getFairnessDebtWeight(),
+                    effective.getAgingPolicyConfig().getAgingSaturationTime().toSeconds(),
+                    effective.getFairnessPolicyConfig().getMaxDebt(),
+                    1,
+                    42L);
+            com.fairqueue.simulation.ExperimentReport rep = expRunner.execute(
+                    expCfg,
+                    workload,
+                    List.of(new com.fairqueue.simulation.ExperimentRunner.PolicyEntry(
+                            target.getTargetName(),
+                            target::getSchedulingPolicy)),
+                    effective.getResourceSelectionPolicy(),
+                    wp,
+                    null,
+                    null);
+            Double urgentWait = rep.policyResults().isEmpty()
+                    ? null
+                    : rep.policyResults().getFirst().getUrgentResponseTimeSeconds().orElse(null);
+            Double jain = rep.policyResults().isEmpty()
+                    ? null
+                    : rep.policyResults().getFirst().getJainsFairnessIndex().orElse(null);
+            dtos.add(DtoMapper.toPolicyComparisonMetricsDto(raw, urgentWait, jain));
+        }
 
         return new PolicyComparisonResponseDto(toWorkloadSummary(workload), dtos);
     }

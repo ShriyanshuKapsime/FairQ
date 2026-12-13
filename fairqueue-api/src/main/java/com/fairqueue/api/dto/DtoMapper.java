@@ -321,7 +321,10 @@ public final class DtoMapper {
                 qp.isIllustrativeDefault());
     }
 
-    public static PolicyComparisonMetricsDto toPolicyComparisonMetricsDto(PolicyComparisonMetrics m) {
+    public static PolicyComparisonMetricsDto toPolicyComparisonMetricsDto(
+            PolicyComparisonMetrics m,
+            Double urgentResponseTimeSeconds,
+            Double jainsFairnessIndex) {
         return new PolicyComparisonMetricsDto(
                 m.getTargetName(),
                 m.getPolicyName(),
@@ -331,6 +334,8 @@ public final class DtoMapper {
                 m.getRequestsWaiting(),
                 m.getAverageWaitingDuration().map(DtoMapper::toFractionalSeconds).orElse(null),
                 m.getMaxWaitingDuration().map(DtoMapper::toFractionalSeconds).orElse(null),
+                urgentResponseTimeSeconds,
+                jainsFairnessIndex,
                 m.getResourceUtilizationRatio().orElse(null),
                 toFractionalSeconds(m.getTotalSimulationSpan()),
                 m.getTotalBypasses(),

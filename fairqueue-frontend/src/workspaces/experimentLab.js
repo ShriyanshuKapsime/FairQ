@@ -42,9 +42,10 @@ export async function renderExperimentLab(root) {
             </select>
           </div>
           <div class="field">
-            <label>Workload Source</label>
+            <label>Workload Source ${infoTip('Contention Stress Benchmark creates high competition so policies diverge clearly. Domain Samples have low contention.')}</label>
             <select id="el-src" class="select">
-              <option value="DOMAIN_SAMPLE">Domain Sample</option>
+              <option value="CONTENTION_STRESS" selected>Contention Stress Benchmark (High Contention &bull; 10 req)</option>
+              <option value="DOMAIN_SAMPLE">Domain Sample (Low Contention &bull; 6 req)</option>
               ${scenarios.map((s) => `<option value="CUSTOM:${escapeHtml(s.scenarioId)}">Custom: ${escapeHtml(s.name)}</option>`).join('')}
             </select>
           </div>
@@ -75,8 +76,8 @@ export async function renderExperimentLab(root) {
           <div class="field">
             <label>Aging Sat (s) / Max Debt</label>
             <div style="display:flex;gap:6px;">
-              <input id="el-aging" class="input mono" type="number" min="1" value="300" />
-              <input id="el-debt" class="input mono" type="number" min="1" value="5" />
+              <input id="el-aging" class="input mono" type="number" min="1" value="180" />
+              <input id="el-debt" class="input mono" type="number" min="1" value="4" />
             </div>
           </div>
         </div>
@@ -121,23 +122,23 @@ export async function renderExperimentLab(root) {
         </div>
         <div class="card-body">
           <div class="chart-caption">
-            <strong>Wait vs. Fairness Trade-Off:</strong> Blue/Maroon bars show Avg &amp; P95 wait times (lower is faster); the line shows Jain's Fairness Index (closer to 1.0 is fairer).
+            <strong>Urgent Wait vs. Overall Wait &amp; Fairness:</strong> Royal Blue bars show <strong>Urgent Wait</strong> (emergencies, lower is faster); Maroon bars show P95 tail wait; the line tracks Jain's Fairness Index.
           </div>
           <div id="el-wait-chart" class="chart-box"></div>
           <div class="chart-caption" style="margin-top:14px;">
-            <strong>What this table signifies:</strong> Multi-repetition summary proving both responsiveness (<strong>Avg / P95 Wait</strong>) and fairness (<strong>Jain's Fairness Index</strong> &amp; <strong>Starvation Count</strong>). FairQueue AFAS balances low urgent wait with zero starvation.
+            <strong>What this table signifies:</strong> Multi-repetition summary proving both responsiveness (<strong>Urgent / Avg / P95 Wait</strong>) and fairness (<strong>Jain's Fairness Index</strong> &amp; <strong>Starvation</strong>). FairQueue AFAS keeps Urgent Wait low while bounding tail wait.
           </div>
           <div class="table-wrap" style="margin-top:8px;">
             <table class="data-table">
               <thead>
                 <tr>
                   <th>Policy</th>
+                  <th>Urgent Wait ${infoTip('Mean wait time for urgent requests (U >= 0.75).')}</th>
                   <th>Avg Wait</th>
                   <th>P95 Wait ${infoTip('95% of requests waited this long or less.')}</th>
                   <th>Max Wait</th>
                   <th>Jain's Index ${infoTip('Wait-time fairness from 1/n (unfair) to 1.0 (perfectly even).')}</th>
                   <th>Starvation ${infoTip('Requests exceeding the starvation threshold (default 300s).')}</th>
-                  <th>Throughput/hr</th>
                   <th>Bypasses</th>
                 </tr>
               </thead>
@@ -147,12 +148,12 @@ export async function renderExperimentLab(root) {
                     (p) => `
                   <tr>
                     <td><strong>${escapeHtml(p.policyName)}</strong></td>
+                    <td class="mono"><strong>${fmtNum(p.urgentResponseTimeSeconds, 2)}s</strong></td>
                     <td class="mono">${fmtNum(p.averageWaitingSeconds, 2)}s</td>
                     <td class="mono">${fmtNum(p.p95WaitingSeconds, 2)}s</td>
                     <td class="mono">${fmtNum(p.maxWaitingSeconds, 2)}s</td>
                     <td class="mono"><strong>${fmtNum(p.jainsFairnessIndex, 4)}</strong></td>
                     <td class="mono">${p.starvationCount}</td>
-                    <td class="mono">${fmtNum(p.throughputPerHour, 1)}</td>
                     <td class="mono">${p.totalBypasses}</td>
                   </tr>`
                   )
@@ -190,7 +191,8 @@ export async function renderExperimentLab(root) {
         { type: 'value', name: "Jain's Index", min: 0, max: 1 }
       ],
       series: [
-        { name: 'Avg Wait (s)', type: 'bar', data: prs.map((p) => Number((p.averageWaitingSeconds || 0).toFixed(2))), itemStyle: { color: '#1d4ed8' } },
+        { name: 'Urgent Wait (s)', type: 'bar', data: prs.map((p) => Number((p.urgentResponseTimeSeconds || 0).toFixed(2))), itemStyle: { color: '#1d4ed8' } },
+        { name: 'Avg Wait (s)', type: 'bar', data: prs.map((p) => Number((p.averageWaitingSeconds || 0).toFixed(2))), itemStyle: { color: '#475569' } },
         { name: 'P95 Wait (s)', type: 'bar', data: prs.map((p) => Number((p.p95WaitingSeconds || 0).toFixed(2))), itemStyle: { color: '#9f1239' } },
         { name: "Jain's Index", type: 'line', yAxisIndex: 1, data: prs.map((p) => Number((p.jainsFairnessIndex || 0).toFixed(4))), itemStyle: { color: '#0f172a' } }
       ]
@@ -209,7 +211,7 @@ export async function renderExperimentLab(root) {
       const sub = await api.submitExperimentJob({
         experimentName: root.querySelector('#el-name').value.trim(),
         domainId: root.querySelector('#el-domain').value,
-        scenarioSource: isCustom ? 'CUSTOM' : 'DOMAIN_SAMPLE',
+        scenarioSource: isCustom ? 'CUSTOM' : srcVal,
         scenarioId: isCustom ? srcVal.slice(7) : null,
         policyIds,
         resourceSelectionPolicyId: 'CAPABILITY_SPECIFICITY',

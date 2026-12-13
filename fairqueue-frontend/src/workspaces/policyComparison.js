@@ -52,13 +52,13 @@ export async function renderPolicyComparison(root) {
         <div class="grid-2">
           <div>
             <div class="chart-caption">
-              <strong>Wait Time Comparison:</strong> Lower bars mean faster service. Notice how Static Priority lowers average wait but causes high Max Wait spikes for low-urgency requests.
+              <strong>Urgent vs. Overall Wait Time:</strong> Lower <strong>Urgent Wait</strong> (Royal Blue) means emergencies get served fast. Notice how <strong>FCFS</strong> makes urgent requests wait much longer, while <strong>FairQueue AFAS</strong> keeps Urgent Wait fast without starving routine requests.
             </div>
             <div id="pc-wait-chart" class="chart-box"></div>
           </div>
           <div>
             <div class="chart-caption">
-              <strong>Fairness &amp; Starvation Risk:</strong> Fewer bypasses and lower Max Debt mean requests are not repeatedly skipped under contention.
+              <strong>Utilization &amp; Jain's Fairness:</strong> Higher <strong>Util %</strong> means resources stay productive instead of sitting idle.
             </div>
             <div id="pc-debt-chart" class="chart-box"></div>
           </div>
@@ -92,12 +92,12 @@ export async function renderPolicyComparison(root) {
             <tr>
               <th>Policy Target</th>
               <th>Weights</th>
-              <th>Completed</th>
+              <th>Urgent Wait ${infoTip('Mean wait time for critical/urgent requests (U >= 0.75). Lower is dramatically better in emergencies.')}</th>
               <th>Avg Wait ${infoTip('Mean wait seconds across all requests')}</th>
               <th>Max Wait ${infoTip('Longest wait observed; high Max Wait signals starvation')}</th>
+              <th>Jain's Index ${infoTip('Wait-time fairness from 1/n (unfair) to 1.0 (perfectly even).')}</th>
               <th>Util ${infoTip('Resource busy time ratio')}</th>
-              <th>Bypasses ${infoTip('Total times an eligible request was skipped')}</th>
-              <th>Max Debt ${infoTip('Highest postponement count reached by any single request')}</th>
+              <th>Bypasses ${infoTip('Count of waiting requests skipped per allocation (reflects queue contention, not unfairness alone).')}</th>
             </tr>
           </thead>
           <tbody>
@@ -107,12 +107,12 @@ export async function renderPolicyComparison(root) {
               <tr>
                 <td><strong>${escapeHtml(r.targetName)}</strong></td>
                 <td class="mono" style="font-size:11.5px;">${escapeHtml(r.weightSummary)}</td>
-                <td class="mono">${r.requestsCompleted} / ${r.totalRequests}</td>
+                <td class="mono"><strong>${fmtNum(r.urgentResponseTimeSeconds, 2)}s</strong></td>
                 <td class="mono">${fmtNum(r.averageWaitingSeconds, 2)}s</td>
-                <td class="mono"><strong>${fmtNum(r.maxWaitingSeconds, 2)}s</strong></td>
-                <td class="mono">${fmtPct(r.resourceUtilizationRatio, 1)}</td>
+                <td class="mono">${fmtNum(r.maxWaitingSeconds, 2)}s</td>
+                <td class="mono">${fmtNum(r.jainsFairnessIndex, 4)}</td>
+                <td class="mono"><strong>${fmtPct(r.resourceUtilizationRatio, 1)}</strong></td>
                 <td class="mono">${r.totalBypasses}</td>
-                <td class="mono">${r.maxFairnessDebtObserved}</td>
               </tr>`
               )
               .join('')}
@@ -128,7 +128,8 @@ export async function renderPolicyComparison(root) {
     xAxis: { type: 'category', data: results.map((r) => r.targetName.split('(')[0].trim()), axisLabel: { rotate: 12, fontSize: 10.5 } },
     yAxis: { type: 'value', name: 'Seconds' },
     series: [
-      { name: 'Avg Wait (s)', type: 'bar', data: results.map((r) => Number((r.averageWaitingSeconds || 0).toFixed(2))), itemStyle: { color: '#1d4ed8' } },
+      { name: 'Urgent Wait (s)', type: 'bar', data: results.map((r) => Number((r.urgentResponseTimeSeconds || 0).toFixed(2))), itemStyle: { color: '#1d4ed8' } },
+      { name: 'Avg Wait (s)', type: 'bar', data: results.map((r) => Number((r.averageWaitingSeconds || 0).toFixed(2))), itemStyle: { color: '#475569' } },
       { name: 'Max Wait (s)', type: 'bar', data: results.map((r) => Number((r.maxWaitingSeconds || 0).toFixed(2))), itemStyle: { color: '#9f1239' } }
     ]
   });
@@ -137,10 +138,13 @@ export async function renderPolicyComparison(root) {
     tooltip: { trigger: 'axis' },
     legend: { bottom: 0 },
     xAxis: { type: 'category', data: results.map((r) => r.targetName.split('(')[0].trim()), axisLabel: { rotate: 12, fontSize: 10.5 } },
-    yAxis: { type: 'value' },
+    yAxis: [
+      { type: 'value', name: 'Util %', min: 0, max: 100 },
+      { type: 'value', name: "Jain's Index", min: 0, max: 1 }
+    ],
     series: [
-      { name: 'Total Bypasses', type: 'bar', data: results.map((r) => r.totalBypasses), itemStyle: { color: '#1e3a8a' } },
-      { name: 'Max Debt', type: 'bar', data: results.map((r) => r.maxFairnessDebtObserved), itemStyle: { color: '#be123c' } }
+      { name: 'Resource Util (%)', type: 'bar', data: results.map((r) => Number(((r.resourceUtilizationRatio || 0) * 100).toFixed(1))), itemStyle: { color: '#1e3a8a' } },
+      { name: "Jain's Fairness", type: 'line', yAxisIndex: 1, data: results.map((r) => Number((r.jainsFairnessIndex || 0).toFixed(4))), itemStyle: { color: '#be123c' } }
     ]
   });
 

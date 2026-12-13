@@ -254,7 +254,7 @@ export async function renderAdvancedResearchLab(root) {
   const readSweepPayload = () => ({
     sweepName: root.querySelector('#arl-name').value.trim(),
     domainId: root.querySelector('#arl-domain').value,
-    scenarioSource: 'DOMAIN_SAMPLE',
+    scenarioSource: 'CONTENTION_STRESS',
     sweepType: root.querySelector('#arl-type').value,
     primaryWeightCriterion: 'URGENCY',
     singleWeightValues: root.querySelector('#arl-wvals').value.split(',').map((s) => Number(s.trim())).filter((n) => !Number.isNaN(n)),

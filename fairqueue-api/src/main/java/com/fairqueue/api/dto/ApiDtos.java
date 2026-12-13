@@ -383,6 +383,8 @@ public final class ApiDtos {
             int requestsWaiting,
             Double averageWaitingSeconds,
             Double maxWaitingSeconds,
+            Double urgentResponseTimeSeconds,
+            Double jainsFairnessIndex,
             Double resourceUtilizationRatio,
             double totalSimulationSpanSeconds,
             long totalBypasses,
