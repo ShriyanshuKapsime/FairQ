@@ -1,5 +1,5 @@
 import { api } from '../api/client.js';
-import { escapeHtml, fmtNum, showToast } from '../components/ui.js';
+import { escapeHtml, fmtNum, infoTip, showToast } from '../components/ui.js';
 import { renderChart } from '../components/charts.js';
 import { renderHubNav, LAB_TABS } from '../components/subnav.js';
 
@@ -19,13 +19,14 @@ export async function renderExperimentLab(root) {
 
   root.innerHTML = `
     ${renderHubNav(LAB_TABS, '#/experiment-lab')}
+
     <div class="card">
       <div class="card-header">
-        <h2 class="card-title">Controlled Experiment Configuration</h2>
+        <h2 class="card-title">Controlled Experiment Runner ${infoTip('Executes reproducible deterministic or seeded stochastic multi-repetition simulations on a background Java thread.')}</h2>
         <div class="toolbar">
           ${activeJobState && (activeJobState.status === 'RUNNING' || activeJobState.status === 'SUBMITTED')
             ? `<button id="el-cancel-btn" class="btn btn-danger btn-sm">Cancel Running Job</button>`
-            : `<button id="el-run-btn" class="btn btn-primary">Run Async Experiment</button>`}
+            : `<button id="el-run-btn" class="btn btn-primary">Run Experiment</button>`}
         </div>
       </div>
       <div class="card-body">
@@ -37,13 +38,13 @@ export async function renderExperimentLab(root) {
           <div class="field">
             <label>Domain</label>
             <select id="el-domain" class="select">
-              ${domains.map((d) => `<option value="${escapeHtml(d.domainId)}">${escapeHtml(d.domainName)}</option>`).join('')}
+              ${domains.map((d) => `<option value="${escapeHtml(d.domainId)}">${escapeHtml(d.domainName.split('/')[0].trim())}</option>`).join('')}
             </select>
           </div>
           <div class="field">
-            <label>Scenario Source</label>
+            <label>Workload Source</label>
             <select id="el-src" class="select">
-              <option value="DOMAIN_SAMPLE">Domain Illustrative Sample</option>
+              <option value="DOMAIN_SAMPLE">Domain Sample</option>
               ${scenarios.map((s) => `<option value="CUSTOM:${escapeHtml(s.scenarioId)}">Custom: ${escapeHtml(s.name)}</option>`).join('')}
             </select>
           </div>
@@ -57,22 +58,22 @@ export async function renderExperimentLab(root) {
 
         <div class="form-row">
           <div class="field">
-            <label>Mode</label>
+            <label>Mode ${infoTip('DETERMINISTIC = exact fixed arrivals; SEEDED_STOCHASTIC = SplitMix64 jitter across repetitions.')}</label>
             <select id="el-mode" class="select">
               <option value="DETERMINISTIC">DETERMINISTIC</option>
               <option value="SEEDED_STOCHASTIC">SEEDED_STOCHASTIC</option>
             </select>
           </div>
           <div class="field">
-            <label>Repetitions (1&ndash;200)</label>
+            <label>Repetitions (1&ndash;200) ${infoTip('Number of repeated simulation runs averaged together.')}</label>
             <input id="el-reps" class="input mono" type="number" min="1" max="200" value="5" />
           </div>
           <div class="field">
-            <label>Random Seed</label>
+            <label>Random Seed ${infoTip('Base PRNG seed ensuring reproducible stochastic runs.')}</label>
             <input id="el-seed" class="input mono" type="number" value="42" />
           </div>
           <div class="field">
-            <label>Aging Saturation (s) / Max Debt</label>
+            <label>Aging Sat (s) / Max Debt</label>
             <div style="display:flex;gap:6px;">
               <input id="el-aging" class="input mono" type="number" min="1" value="300" />
               <input id="el-debt" class="input mono" type="number" min="1" value="5" />
@@ -111,27 +112,30 @@ export async function renderExperimentLab(root) {
         ? `
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title">Experiment Results: ${escapeHtml(result.experimentName)}</h2>
+          <h2 class="card-title">Results: ${escapeHtml(result.experimentName)}</h2>
           <div class="toolbar">
-            <button id="el-save-res-btn" class="btn btn-primary btn-sm">Save to Experiment Reports</button>
+            <button id="el-save-res-btn" class="btn btn-primary btn-sm">Save to Reports</button>
             <button id="el-csv-btn" class="btn btn-secondary btn-sm">Export CSV</button>
             <button id="el-pdf-btn" class="btn btn-secondary btn-sm">Export PDF</button>
           </div>
         </div>
         <div class="card-body">
+          <div class="chart-caption">
+            <strong>Wait vs. Fairness Trade-Off:</strong> Blue/Maroon bars show Avg &amp; P95 wait times (lower is faster); the line shows Jain's Fairness Index (closer to 1.0 is fairer).
+          </div>
           <div id="el-wait-chart" class="chart-box"></div>
-          <div class="table-wrap" style="margin-top:12px;">
+          <div class="table-wrap" style="margin-top:14px;">
             <table class="data-table">
               <thead>
                 <tr>
                   <th>Policy</th>
                   <th>Avg Wait</th>
-                  <th>P95 Wait</th>
+                  <th>P95 Wait ${infoTip('95% of requests waited this long or less.')}</th>
                   <th>Max Wait</th>
-                  <th>Jain's Index</th>
-                  <th>Starvation</th>
+                  <th>Jain's Index ${infoTip('Wait-time fairness from 1/n (unfair) to 1.0 (perfectly even).')}</th>
+                  <th>Starvation ${infoTip('Requests exceeding the starvation threshold (default 300s).')}</th>
                   <th>Throughput/hr</th>
-                  <th>Total Bypasses</th>
+                  <th>Bypasses</th>
                 </tr>
               </thead>
               <tbody>
@@ -143,7 +147,7 @@ export async function renderExperimentLab(root) {
                     <td class="mono">${fmtNum(p.averageWaitingSeconds, 2)}s</td>
                     <td class="mono">${fmtNum(p.p95WaitingSeconds, 2)}s</td>
                     <td class="mono">${fmtNum(p.maxWaitingSeconds, 2)}s</td>
-                    <td class="mono">${fmtNum(p.jainsFairnessIndex, 4)}</td>
+                    <td class="mono"><strong>${fmtNum(p.jainsFairnessIndex, 4)}</strong></td>
                     <td class="mono">${p.starvationCount}</td>
                     <td class="mono">${fmtNum(p.throughputPerHour, 1)}</td>
                     <td class="mono">${p.totalBypasses}</td>
@@ -159,11 +163,11 @@ export async function renderExperimentLab(root) {
     }
 
     <div class="card">
-      <div class="card-header"><h2 class="card-title">Saved Experiment Reports (${experiments.length})</h2></div>
+      <div class="card-header"><h2 class="card-title">Saved Reports (${experiments.length})</h2></div>
       <div class="card-body">
         ${
           experiments.length === 0
-            ? `<p class="muted">No saved experiments yet.</p>`
+            ? `<p class="muted" style="margin:0;">No saved experiments yet. Run an experiment above and click <strong>Save to Reports</strong>.</p>`
             : `<div class="toolbar">${experiments
                 .map((e) => `<a class="btn btn-sm btn-secondary" href="#/experiment-reports">${escapeHtml(e.experimentName)}</a>`)
                 .join('')}</div>`
@@ -183,9 +187,9 @@ export async function renderExperimentLab(root) {
         { type: 'value', name: "Jain's Index", min: 0, max: 1 }
       ],
       series: [
-        { name: 'Avg Wait (s)', type: 'bar', data: prs.map((p) => Number((p.averageWaitingSeconds || 0).toFixed(2))), itemStyle: { color: '#0f766e' } },
-        { name: 'P95 Wait (s)', type: 'bar', data: prs.map((p) => Number((p.p95WaitingSeconds || 0).toFixed(2))), itemStyle: { color: '#0284c7' } },
-        { name: "Jain's Index", type: 'line', yAxisIndex: 1, data: prs.map((p) => Number((p.jainsFairnessIndex || 0).toFixed(4))), itemStyle: { color: '#d97706' } }
+        { name: 'Avg Wait (s)', type: 'bar', data: prs.map((p) => Number((p.averageWaitingSeconds || 0).toFixed(2))), itemStyle: { color: '#1d4ed8' } },
+        { name: 'P95 Wait (s)', type: 'bar', data: prs.map((p) => Number((p.p95WaitingSeconds || 0).toFixed(2))), itemStyle: { color: '#9f1239' } },
+        { name: "Jain's Index", type: 'line', yAxisIndex: 1, data: prs.map((p) => Number((p.jainsFairnessIndex || 0).toFixed(4))), itemStyle: { color: '#0f172a' } }
       ]
     });
   }
@@ -235,7 +239,7 @@ export async function renderExperimentLab(root) {
   root.querySelector('#el-save-res-btn')?.addEventListener('click', async () => {
     try {
       await api.saveExperimentFromJob(activeJobId);
-      showToast('Experiment report saved');
+      showToast('Saved to Experiment Reports');
       renderExperimentLab(root);
     } catch (err) {
       showToast(err.message, true);

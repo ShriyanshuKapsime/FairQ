@@ -8,6 +8,10 @@ export function escapeHtml(val) {
     .replace(/'/g, '&#39;');
 }
 
+export function infoTip(text) {
+  return `<span class="info-tip" tabindex="0" data-tip="${escapeHtml(text)}" aria-label="${escapeHtml(text)}">i</span>`;
+}
+
 export function fmtNum(val, digits = 2, fallback = '—') {
   if (val === null || val === undefined || Number.isNaN(Number(val))) return fallback;
   return Number(val).toFixed(digits);

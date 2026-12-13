@@ -1,6 +1,6 @@
 import { api } from '../api/client.js';
 import { store } from '../state/store.js';
-import { escapeHtml, fmtNum, showToast } from '../components/ui.js';
+import { escapeHtml, fmtNum, infoTip, showToast } from '../components/ui.js';
 import { renderChart } from '../components/charts.js';
 import { renderHubNav, LAB_TABS } from '../components/subnav.js';
 
@@ -22,9 +22,10 @@ export async function renderAdvancedResearchLab(root) {
 
   root.innerHTML = `
     ${renderHubNav(LAB_TABS, '#/advanced-research-lab')}
+
     <div class="card">
       <div class="card-header">
-        <h2 class="card-title">Multi-Dimensional Parameter Sweep Lab (Java Engine)</h2>
+        <h2 class="card-title">Multi-Dimensional Parameter Sweep ${infoTip('Systematically varies weights, arrival loads, capacities, or durations to map sensitivity and Pareto trade-offs.')}</h2>
         <div class="toolbar">
           <button id="arl-validate-btn" class="btn btn-secondary btn-sm">Preview Combinations</button>
           ${
@@ -43,11 +44,11 @@ export async function renderAdvancedResearchLab(root) {
           <div class="field">
             <label>Domain</label>
             <select id="arl-domain" class="select">
-              ${domains.map((d) => `<option value="${escapeHtml(d.domainId)}">${escapeHtml(d.domainName)}</option>`).join('')}
+              ${domains.map((d) => `<option value="${escapeHtml(d.domainId)}">${escapeHtml(d.domainName.split('/')[0].trim())}</option>`).join('')}
             </select>
           </div>
           <div class="field">
-            <label>Sweep Type</label>
+            <label>Sweep Type ${infoTip('Select which parameter(s) to vary across combinations.')}</label>
             <select id="arl-type" class="select">
               <option value="WEIGHT_SINGLE_VARIABLE">WEIGHT_SINGLE_VARIABLE</option>
               <option value="WEIGHT_GRID">WEIGHT_GRID</option>
@@ -67,7 +68,7 @@ export async function renderAdvancedResearchLab(root) {
 
         <div class="form-row">
           <div class="field">
-            <label>Single Weight Values (comma-sep)</label>
+            <label>Single Weight Values</label>
             <input id="arl-wvals" class="input mono" value="0.2, 0.4, 0.6, 0.8" />
           </div>
           <div class="field">
@@ -90,7 +91,7 @@ export async function renderAdvancedResearchLab(root) {
           activeJobState
             ? `<div style="margin-top:12px;">
                 <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
-                  <span><strong>Sweep Job ${escapeHtml(activeJobState.jobId)}</strong> (${escapeHtml(activeJobState.status)})</span>
+                  <span><strong>Job ${escapeHtml(activeJobState.jobId)}</strong> (${escapeHtml(activeJobState.status)})</span>
                   <span class="mono">${Math.round((activeJobState.fractionComplete || 0) * 100)}%</span>
                 </div>
                 <div class="progress-track"><div class="progress-fill" style="width:${Math.round((activeJobState.fractionComplete || 0) * 100)}%;"></div></div>
@@ -108,7 +109,7 @@ export async function renderAdvancedResearchLab(root) {
         <div class="card-header">
           <h2 class="card-title">${escapeHtml(report.sweepName)} (${(report.combinationResults || []).length} combinations)</h2>
           <div class="toolbar">
-            <select id="arl-metric-select" class="select" style="width:190px;">
+            <select id="arl-metric-select" class="select" style="width:180px;">
               ${['AVG_WAIT', 'P95_WAIT', 'MAX_WAIT', 'JAINS_INDEX', 'STARVATION', 'THROUGHPUT', 'UTILIZATION']
                 .map((m) => `<option value="${m}" ${m === selectedMetric ? 'selected' : ''}>${m}</option>`)
                 .join('')}
@@ -120,11 +121,21 @@ export async function renderAdvancedResearchLab(root) {
         </div>
         <div class="card-body">
           <div class="grid-2">
-            <div id="arl-heatmap-chart" class="chart-box-tall"></div>
-            <div id="arl-pareto-chart" class="chart-box-tall"></div>
+            <div>
+              <div class="chart-caption">
+                <strong>2D Sensitivity Heatmap:</strong> Shows how the selected metric shifts across parameter combinations and policies.
+              </div>
+              <div id="arl-heatmap-chart" class="chart-box-tall"></div>
+            </div>
+            <div>
+              <div class="chart-caption">
+                <strong>Pareto Frontier ${infoTip('Points in Royal Blue are non-dominated: no other config beats them on both Wait and Fairness simultaneously.')}:</strong> Top-left is ideal (low Avg Wait, high Jain's Fairness Index).
+              </div>
+              <div id="arl-pareto-chart" class="chart-box-tall"></div>
+            </div>
           </div>
 
-          <h3 style="font-size:13px;margin:14px 0 8px;">Pareto Frontier Candidates (${(report.paretoCandidates || []).length})</h3>
+          <h3 style="font-size:13px;margin:14px 0 8px;color:var(--bg-sidebar);">Pareto Frontier Candidates</h3>
           <div class="table-wrap">
             <table class="data-table">
               <thead>
@@ -134,7 +145,7 @@ export async function renderAdvancedResearchLab(root) {
                   <th>Avg Wait</th>
                   <th>Jain's Index</th>
                   <th>Starvation</th>
-                  <th>Pareto</th>
+                  <th>Status</th>
                   <th>Action</th>
                 </tr>
               </thead>
@@ -149,7 +160,7 @@ export async function renderAdvancedResearchLab(root) {
                     <td class="mono">${fmtNum(c.averageWaitingSeconds, 2)}s</td>
                     <td class="mono">${fmtNum(c.jainsFairnessIndex, 4)}</td>
                     <td class="mono">${c.starvationCount}</td>
-                    <td>${c.paretoEfficient ? '<span class="badge badge-SERVING">EFFICIENT</span>' : '<span class="muted">Dominated</span>'}</td>
+                    <td>${c.paretoEfficient ? '<span class="badge badge-info">PARETO EFFICIENT</span>' : '<span class="muted">Dominated</span>'}</td>
                     <td><button class="btn btn-sm btn-secondary arl-drill" data-idx="${c.combinationIndex}">Open in Reports</button></td>
                   </tr>`
                   )
@@ -163,7 +174,7 @@ export async function renderAdvancedResearchLab(root) {
     }
 
     <div class="card">
-      <div class="card-header"><h2 class="card-title">Saved Research Sweeps (${sweeps.length})</h2></div>
+      <div class="card-header"><h2 class="card-title">Saved Sweeps (${sweeps.length})</h2></div>
       <div class="card-body">
         <div class="toolbar">
           ${
@@ -193,9 +204,8 @@ export async function renderAdvancedResearchLab(root) {
         });
       });
       renderChart(root.querySelector('#arl-heatmap-chart'), {
-        title: { text: heatmapData.title || '2D Sweep Heatmap', left: 'center', textStyle: { fontSize: 13 } },
         tooltip: { position: 'top' },
-        grid: { height: '62%', top: '16%' },
+        grid: { height: '62%', top: '12%' },
         xAxis: { type: 'category', data: heatmapData.xLabels || [], axisLabel: { rotate: 18, fontSize: 10 } },
         yAxis: { type: 'category', data: heatmapData.yLabels || [], axisLabel: { fontSize: 10 } },
         visualMap: {
@@ -204,7 +214,8 @@ export async function renderAdvancedResearchLab(root) {
           calculable: true,
           orient: 'horizontal',
           left: 'center',
-          bottom: 0
+          bottom: 0,
+          inRange: { color: ['#eff6ff', '#1d4ed8', '#9f1239'] }
         },
         series: [{ type: 'heatmap', data: hmPoints, label: { show: hmPoints.length <= 36 } }]
       });
@@ -212,7 +223,6 @@ export async function renderAdvancedResearchLab(root) {
 
     const pareto = report.paretoCandidates || [];
     renderChart(root.querySelector('#arl-pareto-chart'), {
-      title: { text: "Pareto Frontier: Avg Wait vs. Jain's Fairness Index", left: 'center', textStyle: { fontSize: 13 } },
       tooltip: {
         trigger: 'item',
         formatter: (p) => `${p.data[2]}<br/>Wait: ${p.data[0].toFixed(2)}s<br/>Jain's: ${p.data[1].toFixed(4)}`
@@ -224,14 +234,14 @@ export async function renderAdvancedResearchLab(root) {
           name: 'Pareto Efficient',
           type: 'scatter',
           symbolSize: 12,
-          itemStyle: { color: '#0f766e' },
+          itemStyle: { color: '#1d4ed8' },
           data: pareto.filter((c) => c.paretoEfficient).map((c) => [c.averageWaitingSeconds || 0, c.jainsFairnessIndex || 0, `${c.policyName} (${c.combinationLabel})`])
         },
         {
           name: 'Dominated',
           type: 'scatter',
           symbolSize: 8,
-          itemStyle: { color: '#94a3b8' },
+          itemStyle: { color: '#9f1239', opacity: 0.45 },
           data: pareto.filter((c) => !c.paretoEfficient).map((c) => [c.averageWaitingSeconds || 0, c.jainsFairnessIndex || 0, `${c.policyName} (${c.combinationLabel})`])
         }
       ]
@@ -271,8 +281,8 @@ export async function renderAdvancedResearchLab(root) {
       const res = await api.validateSweep(readSweepPayload());
       const box = root.querySelector('#arl-validation-box');
       box.innerHTML = res.valid
-        ? `<span style="color:#047857;font-weight:600;">Valid:</span> ${res.combinations.length} combinations (${res.totalPolicyExecutions} policy executions).`
-        : `<span style="color:#b91c1c;font-weight:600;">Invalid:</span> ${escapeHtml(res.errors.join(' | '))}`;
+        ? `<span style="color:#166534;font-weight:600;">Valid:</span> ${res.combinations.length} combinations (${res.totalPolicyExecutions} policy executions).`
+        : `<span style="color:var(--maroon);font-weight:600;">Invalid:</span> ${escapeHtml(res.errors.join(' | '))}`;
     } catch (err) {
       showToast(err.message, true);
     }

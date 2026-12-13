@@ -28,14 +28,14 @@ const TOURS = {
   ],
   'allocation-explorer': [
     {
-      selector: '.grid-sidebar-main > .card:first-child',
+      selector: '#ae-opp-select',
       title: 'Allocation Opportunities',
       body: 'Every time you click "Allocate Next", Java records an immutable AllocationDecisionRecord. Pick any opportunity here to audit why that request won.'
     },
     {
-      selector: '.grid-sidebar-main > div',
+      selector: '.data-table',
       title: 'AFAS Score Breakdown',
-      body: 'Inspect each candidate\'s exact Urgency U(i), Aging A(i), Fairness Debt F(i), weights, and final score S = wU*U + wA*A + wF*F, plus bypassed debt updates.'
+      body: 'Inspect each candidate\'s Urgency U(i), Aging A(i), Fairness Debt F(i), and final score S = wU*U + wA*A + wF*F. Hover any "i" icon for definitions.'
     }
   ],
   'fairness-timeline': [
@@ -52,7 +52,7 @@ const TOURS = {
   ],
   'domain-explorer': [
     {
-      selector: '.grid-sidebar-main > .card:first-child',
+      selector: '.de-dom-btn',
       title: 'Choose a Domain',
       body: 'FairQueue supports Healthcare, Banking, Education, and Government profiles—each with domain-specific urgency tiers and default resources.'
     },

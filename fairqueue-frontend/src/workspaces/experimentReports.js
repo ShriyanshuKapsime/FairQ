@@ -1,6 +1,6 @@
 import { api } from '../api/client.js';
 import { store } from '../state/store.js';
-import { escapeHtml, fmtNum, fmtTime, showToast } from '../components/ui.js';
+import { escapeHtml, fmtNum, fmtTime, infoTip, showToast } from '../components/ui.js';
 import { renderChart } from '../components/charts.js';
 import { renderHubNav, LAB_TABS } from '../components/subnav.js';
 
@@ -10,7 +10,7 @@ export async function renderExperimentReports(root) {
   const { experiments = [] } = await api.listExperiments();
 
   let activeReport = store.transientDrillDownReport;
-  let isTransient = Boolean(activeReport);
+  const isTransient = Boolean(activeReport);
 
   if (!isTransient) {
     if (experiments.length > 0 && !experiments.some((e) => e.experimentId === selectedExpId)) {
@@ -21,93 +21,91 @@ export async function renderExperimentReports(root) {
 
   root.innerHTML = `
     ${renderHubNav(LAB_TABS, '#/experiment-reports')}
-    <div class="grid-sidebar-main">
-      <div class="card">
-        <div class="card-header">
-          <h2 class="card-title">Saved Reports (${experiments.length})</h2>
-          ${isTransient ? `<button id="er-clear-transient" class="btn btn-sm btn-secondary">Exit Drill-Down</button>` : ''}
-        </div>
-        <div class="card-body" style="padding:8px;max-height:70vh;overflow-y:auto;">
+
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Experiment Reports (${experiments.length})</h2>
+        <div class="toolbar">
           ${
-            experiments.length === 0
-              ? `<p class="muted" style="padding:10px;">No saved experiment reports. Run and save an experiment in Experiment Lab.</p>`
-              : experiments
-                  .map(
-                    (e) => `
-                  <div class="companion-item-btn" style="margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:6px;${!isTransient && e.experimentId === selectedExpId ? 'border-color:var(--accent);background:#f0fdfa;' : ''}">
-                    <div class="er-sel" data-id="${escapeHtml(e.experimentId)}" style="cursor:pointer;flex:1;">
-                      <strong>${escapeHtml(e.experimentName)}</strong>
-                      <div class="muted mono" style="font-size:11px;">${fmtTime(e.executedAt)} &bull; ${escapeHtml(e.config?.domainName || '')}</div>
-                    </div>
-                    <button class="btn btn-sm btn-danger er-del" data-id="${escapeHtml(e.experimentId)}">&times;</button>
-                  </div>`
-                  )
-                  .join('')
+            experiments.length > 0 && !isTransient
+              ? `<select id="er-select" class="select" style="width:260px;">
+                  ${experiments
+                    .map(
+                      (e) =>
+                        `<option value="${escapeHtml(e.experimentId)}" ${e.experimentId === selectedExpId ? 'selected' : ''}>${escapeHtml(e.experimentName)} (${fmtTime(e.executedAt)})</option>`
+                    )
+                    .join('')}
+                </select>
+                <button id="er-del-btn" class="btn btn-danger btn-sm">Delete</button>`
+              : ''
           }
+          ${isTransient ? `<button id="er-clear-transient" class="btn btn-secondary btn-sm">Exit Drill-Down</button>` : ''}
         </div>
       </div>
 
-      <div>
-        ${
-          !activeReport
-            ? `<div class="card"><div class="card-body muted">Select an experiment report to inspect metrics and export CSV/PDF.</div></div>`
-            : `
-          <div class="card">
-            <div class="card-header">
-              <div>
-                <h2 class="card-title">${escapeHtml(activeReport.experimentName)} ${isTransient ? '<span class="badge badge-info">Transient Drill-Down</span>' : ''}</h2>
-                <div class="muted" style="font-size:12px;">${escapeHtml(activeReport.workloadSummary)}</div>
-              </div>
-              <div class="toolbar">
-                <button id="er-csv-btn" class="btn btn-secondary btn-sm">Download CSV</button>
-                <button id="er-pdf-btn" class="btn btn-primary btn-sm">Download PDF</button>
-              </div>
+      ${
+        !activeReport
+          ? `<div class="card-body muted">No saved reports yet. Run and save an experiment in <a href="#/experiment-lab" style="color:var(--accent);font-weight:600;">Experiment Lab</a>.</div>`
+          : `
+        <div class="card-body">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+            <div>
+              <strong style="font-size:15px;">${escapeHtml(activeReport.experimentName)}</strong>
+              ${isTransient ? '<span class="badge badge-maroon">Transient Drill-Down</span>' : ''}
+              <div class="muted" style="font-size:12px;">${escapeHtml(activeReport.workloadSummary)}</div>
             </div>
-            <div class="card-body">
-              <div id="er-chart" class="chart-box"></div>
-              <div class="table-wrap" style="margin-top:12px;">
-                <table class="data-table">
-                  <thead>
-                    <tr>
-                      <th>Policy</th>
-                      <th>Avg Wait</th>
-                      <th>Median Wait</th>
-                      <th>P95 Wait</th>
-                      <th>Max Wait</th>
-                      <th>Jain's Index</th>
-                      <th>Starvation</th>
-                      <th>Bypasses</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    ${(activeReport.policyResults || [])
-                      .map(
-                        (p) => `
-                      <tr>
-                        <td><strong>${escapeHtml(p.policyName)}</strong></td>
-                        <td class="mono">${fmtNum(p.averageWaitingSeconds, 2)}s</td>
-                        <td class="mono">${fmtNum(p.medianWaitingSeconds, 2)}s</td>
-                        <td class="mono">${fmtNum(p.p95WaitingSeconds, 2)}s</td>
-                        <td class="mono">${fmtNum(p.maxWaitingSeconds, 2)}s</td>
-                        <td class="mono">${fmtNum(p.jainsFairnessIndex, 4)}</td>
-                        <td class="mono">${p.starvationCount}</td>
-                        <td class="mono">${p.totalBypasses}</td>
-                      </tr>`
-                      )
-                      .join('')}
-                  </tbody>
-                </table>
-              </div>
+            <div class="toolbar">
+              <button id="er-csv-btn" class="btn btn-secondary btn-sm">Download CSV</button>
+              <button id="er-pdf-btn" class="btn btn-primary btn-sm">Download PDF</button>
+            </div>
+          </div>
 
-              ${(activeReport.observations || []).length > 0 ? `
-                <h3 style="font-size:13px;margin:14px 0 6px;">Analytical Observations</h3>
-                <ul style="margin:0;padding-left:18px;font-size:12.5px;">
-                  ${activeReport.observations.map((o) => `<li>${escapeHtml(o)}</li>`).join('')}
-                </ul>` : ''}
-            </div>
-          </div>`
-        }
-      </div>
+          <div class="chart-caption">
+            <strong>Latency Distribution by Policy:</strong> Compares Avg, P95, and worst-case Max Wait times across policies.
+          </div>
+          <div id="er-chart" class="chart-box"></div>
+
+          <div class="table-wrap" style="margin-top:14px;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Policy</th>
+                  <th>Avg Wait</th>
+                  <th>Median</th>
+                  <th>P95 Wait ${infoTip('95th percentile wait duration')}</th>
+                  <th>Max Wait</th>
+                  <th>Jain's Index ${infoTip('Wait-time fairness (1.0 = perfectly fair)')}</th>
+                  <th>Starvation</th>
+                  <th>Bypasses</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${(activeReport.policyResults || [])
+                  .map(
+                    (p) => `
+                  <tr>
+                    <td><strong>${escapeHtml(p.policyName)}</strong></td>
+                    <td class="mono">${fmtNum(p.averageWaitingSeconds, 2)}s</td>
+                    <td class="mono">${fmtNum(p.medianWaitingSeconds, 2)}s</td>
+                    <td class="mono">${fmtNum(p.p95WaitingSeconds, 2)}s</td>
+                    <td class="mono">${fmtNum(p.maxWaitingSeconds, 2)}s</td>
+                    <td class="mono"><strong>${fmtNum(p.jainsFairnessIndex, 4)}</strong></td>
+                    <td class="mono">${p.starvationCount}</td>
+                    <td class="mono">${p.totalBypasses}</td>
+                  </tr>`
+                  )
+                  .join('')}
+              </tbody>
+            </table>
+          </div>
+
+          ${(activeReport.observations || []).length > 0 ? `
+            <h3 style="font-size:13px;margin:14px 0 6px;color:var(--bg-sidebar);">Key Observations</h3>
+            <ul style="margin:0;padding-left:18px;font-size:12.5px;">
+              ${activeReport.observations.map((o) => `<li>${escapeHtml(o)}</li>`).join('')}
+            </ul>` : ''}
+        </div>`
+      }
     </div>
   `;
 
@@ -119,39 +117,35 @@ export async function renderExperimentReports(root) {
       xAxis: { type: 'category', data: prs.map((p) => p.policyName) },
       yAxis: { type: 'value', name: 'Seconds' },
       series: [
-        { name: 'Avg Wait', type: 'bar', data: prs.map((p) => Number((p.averageWaitingSeconds || 0).toFixed(2))), itemStyle: { color: '#0f766e' } },
-        { name: 'P95 Wait', type: 'bar', data: prs.map((p) => Number((p.p95WaitingSeconds || 0).toFixed(2))), itemStyle: { color: '#0284c7' } },
-        { name: 'Max Wait', type: 'bar', data: prs.map((p) => Number((p.maxWaitingSeconds || 0).toFixed(2))), itemStyle: { color: '#d97706' } }
+        { name: 'Avg Wait', type: 'bar', data: prs.map((p) => Number((p.averageWaitingSeconds || 0).toFixed(2))), itemStyle: { color: '#1d4ed8' } },
+        { name: 'P95 Wait', type: 'bar', data: prs.map((p) => Number((p.p95WaitingSeconds || 0).toFixed(2))), itemStyle: { color: '#475569' } },
+        { name: 'Max Wait', type: 'bar', data: prs.map((p) => Number((p.maxWaitingSeconds || 0).toFixed(2))), itemStyle: { color: '#9f1239' } }
       ]
     });
   }
+
+  root.querySelector('#er-select')?.addEventListener('change', (e) => {
+    selectedExpId = e.target.value;
+    renderExperimentReports(root);
+  });
+
+  root.querySelector('#er-del-btn')?.addEventListener('click', async () => {
+    if (!selectedExpId) return;
+    try {
+      await api.deleteExperiment(selectedExpId);
+      selectedExpId = null;
+      showToast('Report deleted');
+      renderExperimentReports(root);
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
 
   root.querySelector('#er-clear-transient')?.addEventListener('click', () => {
     store.transientDrillDownReport = null;
     store.transientDrillDownJobRef = null;
     renderExperimentReports(root);
   });
-
-  root.querySelectorAll('.er-sel').forEach((el) =>
-    el.addEventListener('click', () => {
-      store.transientDrillDownReport = null;
-      store.transientDrillDownJobRef = null;
-      selectedExpId = el.dataset.id;
-      renderExperimentReports(root);
-    })
-  );
-
-  root.querySelectorAll('.er-del').forEach((el) =>
-    el.addEventListener('click', async () => {
-      try {
-        await api.deleteExperiment(el.dataset.id);
-        showToast('Report deleted');
-        renderExperimentReports(root);
-      } catch (err) {
-        showToast(err.message, true);
-      }
-    })
-  );
 
   root.querySelector('#er-csv-btn')?.addEventListener('click', () => {
     if (isTransient && store.transientDrillDownJobRef) {

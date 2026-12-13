@@ -1,6 +1,6 @@
 import { api } from '../api/client.js';
 import { store, setGlobalStatus, refreshGlobalState } from '../state/store.js';
-import { escapeHtml, fmtNum, fmtPct, openModal, showToast } from '../components/ui.js';
+import { escapeHtml, fmtNum, fmtPct, infoTip, openModal, showToast } from '../components/ui.js';
 
 let activeTab = 'queue';
 let statusFilter = 'ALL';
@@ -35,17 +35,17 @@ export async function renderCommandCentre(root) {
     )
     .join('');
 
-  const domainOptions = (config?.domains || [])
-    .map(
-      (d) =>
-        `<option value="${escapeHtml(d.domainId)}" ${d.domainId === status.activeDomain?.domainId ? 'selected' : ''}>${escapeHtml(d.domainName.split('/')[0].trim())}</option>`
-    )
-    .join('');
-
   const resOptions = (config?.resourceStrategies || [])
     .map(
       (p) =>
         `<option value="${escapeHtml(p.id)}" ${p.id === status.activeResourceStrategy?.id ? 'selected' : ''}>${escapeHtml(p.displayName)}</option>`
+    )
+    .join('');
+
+  const domainOptions = (config?.domains || [])
+    .map(
+      (d) =>
+        `<option value="${escapeHtml(d.domainId)}" ${d.domainId === status.activeDomain?.domainId ? 'selected' : ''}>${escapeHtml(d.domainName.split('/')[0].trim())}</option>`
     )
     .join('');
 
@@ -55,39 +55,39 @@ export async function renderCommandCentre(root) {
         ? `
       <div id="cc-quickstart-card" class="quickstart-banner">
         <div>
-          <strong style="font-size:14px;">Get Started in 3 Clicks</strong>
+          <strong style="font-size:14px;color:var(--bg-sidebar);">Demo Guide (3 Quick Steps)</strong>
           <div class="quickstart-steps">
-            <span><span class="quickstart-step-num">1</span>Click <strong>Load Sample</strong> to add realistic requests</span>
-            <span><span class="quickstart-step-num">2</span>Click <strong>Allocate Next</strong> to assign the top request</span>
-            <span><span class="quickstart-step-num">3</span>Check <strong>Allocation Explorer</strong> to see why it won</span>
+            <span><span class="quickstart-step-num">1</span><strong>Load Sample</strong> populates realistic requests</span>
+            <span><span class="quickstart-step-num">2</span><strong>Allocate Next</strong> runs AFAS scoring in Java</span>
+            <span><span class="quickstart-step-num">3</span><strong>See Decision Math</strong> audits why the winner won</span>
           </div>
         </div>
         <div class="toolbar">
-          <button id="cc-qs-sample-btn" class="btn btn-primary btn-sm">Load Sample</button>
-          <button id="cc-qs-tour-btn" class="btn btn-secondary btn-sm">Take Tour</button>
+          <button id="cc-qs-sample-btn" class="btn btn-primary btn-sm">1. Load Sample</button>
+          <button id="cc-qs-tour-btn" class="btn btn-secondary btn-sm">? Page Tour</button>
         </div>
       </div>`
         : ''
     }
 
     <div class="kpi-grid">
-      <div class="kpi-card">
-        <div class="kpi-label">Waiting in Queue</div>
+      <div class="kpi-card kpi-royal">
+        <div class="kpi-label">Waiting in Queue ${infoTip('Requests currently waiting to be assigned to a compatible resource.')}</div>
         <div class="kpi-value">${m.waitingRequests ?? 0}</div>
         <div class="kpi-meta">${m.assignedRequests ?? 0} assigned &bull; ${m.servingRequests ?? 0} serving</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Completed</div>
+        <div class="kpi-label">Completed ${infoTip('Requests that finished service and released their resource.')}</div>
         <div class="kpi-value">${m.completedRequests ?? 0}</div>
         <div class="kpi-meta">${m.totalRequests ?? 0} total requests</div>
       </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Average Wait</div>
+      <div class="kpi-card kpi-maroon">
+        <div class="kpi-label">Average Wait ${infoTip('Mean waiting duration from arrival until assignment or current time.')}</div>
         <div class="kpi-value">${fmtNum(m.averageWaitingSeconds, 1)}s</div>
         <div class="kpi-meta">Max: ${fmtNum(m.maxWaitingSeconds, 1)}s</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Available Resources</div>
+        <div class="kpi-label">Available Resources ${infoTip('Service desks/staff ready to take a request (excluding OFFLINE/BUSY).')}</div>
         <div class="kpi-value">${m.availableResources ?? 0} <span class="muted" style="font-size:14px;">/ ${m.totalResources ?? 0}</span></div>
         <div class="kpi-meta">Util: ${fmtPct(m.availableCapacityUtilizationRatio ?? m.resourceUtilizationRatio, 0)}</div>
       </div>
@@ -107,7 +107,7 @@ export async function renderCommandCentre(root) {
           <button id="cc-new-res-btn" class="btn btn-secondary btn-sm">+ Resource</button>
           ${(snapshot.decisionCount || 0) > 0 ? `<a href="#/allocation-explorer" class="btn btn-accent-outline btn-sm">See Decision Math &rarr;</a>` : ''}
         </div>
-        <button id="cc-reset-btn" class="btn btn-ghost btn-sm" style="color:#b91c1c;">Reset</button>
+        <button id="cc-reset-btn" class="btn btn-danger btn-sm">Reset</button>
       </div>
 
       <div class="tab-bar" role="tablist">
@@ -120,7 +120,7 @@ export async function renderCommandCentre(root) {
       ${
         activeTab === 'queue'
           ? `
-        <div style="padding:10px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;" data-fq-component="cc-queue-table">
+        <div style="padding:10px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;" data-fq-component="cc-queue-table">
           <div class="toolbar">
             ${['ALL', 'WAITING', 'ASSIGNED', 'SERVING', 'COMPLETED']
               .map(
@@ -137,7 +137,7 @@ export async function renderCommandCentre(root) {
               <tr>
                 <th>Request</th>
                 <th>Status</th>
-                <th>Wait &amp; Priority</th>
+                <th>Wait ${infoTip('Seconds waiting in queue')} &bull; U ${infoTip('Normalized Urgency [0-1]')} &bull; Debt ${infoTip('Times bypassed while waiting')}</th>
                 <th>Resource</th>
                 <th>Action</th>
               </tr>
@@ -145,7 +145,7 @@ export async function renderCommandCentre(root) {
             <tbody>
               ${
                 filteredRequests.length === 0
-                  ? `<tr><td colspan="5" class="muted" style="text-align:center;padding:28px;">No requests in this view. Click <strong>Load Sample</strong> or <strong>+ New Request</strong> above.</td></tr>`
+                  ? `<tr><td colspan="5" class="muted" style="text-align:center;padding:28px;">No requests match. Click <strong>Load Sample</strong> or <strong>+ Request</strong> above.</td></tr>`
                   : filteredRequests
                       .map(
                         (r) => `
@@ -193,7 +193,7 @@ export async function renderCommandCentre(root) {
             <tbody>
               ${
                 resources.length === 0
-                  ? `<tr><td colspan="5" class="muted" style="text-align:center;padding:28px;">No resources registered. Click <strong>Load Sample</strong> or <strong>+ New Resource</strong>.</td></tr>`
+                  ? `<tr><td colspan="5" class="muted" style="text-align:center;padding:28px;">No resources registered. Click <strong>Load Sample</strong> or <strong>+ Resource</strong>.</td></tr>`
                   : resources
                       .map(
                         (res) => `
@@ -227,22 +227,22 @@ export async function renderCommandCentre(root) {
         <div class="card-body">
           <div class="form-row">
             <div class="field">
-              <label for="cc-sched-select">Scheduling Policy</label>
+              <label for="cc-sched-select">Scheduling Policy ${infoTip('Algorithm used to rank eligible WAITING requests during Allocate Next.')}</label>
               <select id="cc-sched-select" class="select" data-fq-component="cc-policy-selector">${schedOptions}</select>
             </div>
             <div class="field">
-              <label for="cc-res-select">Resource Selection Strategy</label>
+              <label for="cc-res-select">Resource Strategy ${infoTip('Rule used to pick among multiple compatible AVAILABLE resources.')}</label>
               <select id="cc-res-select" class="select">${resOptions}</select>
             </div>
             <div class="field">
-              <label>Aging &amp; Fairness Parameters</label>
+              <label>Aging &amp; Fairness Parameters ${infoTip('Saturation = wait seconds for A(i)=1.0. Max Debt = bypass cap.')}</label>
               <div class="input mono" style="background:var(--bg-subtle);">
                 Saturation: ${status.agingSaturationSeconds}s &bull; Max Debt: ${status.maxDebt} &bull; Step: +${status.debtIncrementStep}
               </div>
             </div>
           </div>
           <p class="muted" style="margin:6px 0 0;font-size:12.5px;">
-            To customize AFAS weights via AHP pairwise comparisons, open <a href="#/ahp-policy-studio" style="color:var(--accent);font-weight:600;">AHP Policy Studio</a>.
+            Customize weights in <a href="#/ahp-policy-studio" style="color:var(--accent);font-weight:600;">Domains &amp; AHP &rarr; AHP Weight Studio</a>.
           </p>
         </div>`
           : ''
@@ -251,12 +251,12 @@ export async function renderCommandCentre(root) {
       ${
         activeTab === 'activity'
           ? `
-        <div class="card-body" style="max-height:360px;overflow-y:auto;">
+        <div class="card-body">
           ${
             (status.activityLog || []).length === 0
               ? `<p class="muted">No activity recorded yet.</p>`
               : `<ul style="margin:0;padding-left:18px;font-size:12.5px;">${(status.activityLog || [])
-                  .slice(0, 25)
+                  .slice(0, 20)
                   .map((line) => `<li style="margin-bottom:5px;">${escapeHtml(line)}</li>`)
                   .join('')}</ul>`
           }
@@ -266,7 +266,6 @@ export async function renderCommandCentre(root) {
     </div>
   `;
 
-  // Tab & Filter bindings
   root.querySelectorAll('.tab-btn').forEach((btn) =>
     btn.addEventListener('click', () => {
       activeTab = btn.dataset.tab;
@@ -286,7 +285,6 @@ export async function renderCommandCentre(root) {
     renderCommandCentre(root);
   });
 
-  // Quickstart & Toolbar bindings
   root.querySelector('#cc-quick-domain')?.addEventListener('change', async (e) => {
     try {
       const updated = await api.activateDomain(e.target.value, true);
@@ -344,7 +342,6 @@ export async function renderCommandCentre(root) {
     }
   });
 
-  // Modals for + New Request / + New Resource
   root.querySelector('#cc-new-req-btn')?.addEventListener('click', () => {
     openModal({
       title: 'New Queue Request',
@@ -419,7 +416,6 @@ export async function renderCommandCentre(root) {
     });
   });
 
-  // Policy Tab bindings
   root.querySelector('#cc-sched-select')?.addEventListener('change', async (e) => {
     try {
       const updated = await api.updatePolicies({ schedulingPolicyId: e.target.value });
@@ -442,7 +438,6 @@ export async function renderCommandCentre(root) {
     }
   });
 
-  // Row Actions
   root.querySelectorAll('.cc-act').forEach((btn) =>
     btn.addEventListener('click', async () => {
       const { act, id } = btn.dataset;
