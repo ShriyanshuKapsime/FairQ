@@ -752,6 +752,10 @@ html, body {
   z-index: 80;
 }
 
+.companion-panel[hidden] {
+  display: none;
+}
+
 .companion-header {
   display: flex;
   align-items: center;
