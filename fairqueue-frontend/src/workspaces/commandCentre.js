@@ -131,6 +131,9 @@ export async function renderCommandCentre(root) {
           </div>
           <input id="cc-search-input" class="input" style="width:210px;" placeholder="Search request..." value="${escapeHtml(searchQuery)}" />
         </div>
+        <div class="chart-caption" style="margin:10px 18px;">
+          <strong>What this table signifies:</strong> Live requests in the Java queue engine. Watch <strong>Wait</strong> &amp; <strong>Debt</strong> grow while <code>WAITING</code>, then step requests from <code>ASSIGNED</code> &rarr; <code>SERVING</code> &rarr; <code>COMPLETED</code>.
+        </div>
         <div class="table-wrap">
           <table class="data-table">
             <thead>
@@ -179,6 +182,9 @@ export async function renderCommandCentre(root) {
       ${
         activeTab === 'resources'
           ? `
+        <div class="chart-caption" style="margin:12px 18px;">
+          <strong>What this table signifies:</strong> Available service desks/staff and their capabilities. A request can only be assigned to a resource that has all of its required capabilities and is <code>AVAILABLE</code>.
+        </div>
         <div class="table-wrap">
           <table class="data-table">
             <thead>

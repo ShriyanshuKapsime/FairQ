@@ -1,5 +1,5 @@
 import { refreshGlobalState } from './state/store.js';
-import { initModalHandlers, showToast } from './components/ui.js';
+import { initModalHandlers, initTooltips, showToast } from './components/ui.js';
 import { disposeChartsIn } from './components/charts.js';
 import { initCompanion, setCompanionWorkspace } from './components/companion.js';
 import { initTourHandlers, startPageTour } from './components/tour.js';
@@ -110,6 +110,7 @@ async function navigate() {
 
 async function bootstrap() {
   initModalHandlers();
+  initTooltips();
 
   const sidebar = document.getElementById('sidebar');
   const backdrop = document.getElementById('sidebar-backdrop');

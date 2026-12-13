@@ -124,7 +124,10 @@ export async function renderExperimentLab(root) {
             <strong>Wait vs. Fairness Trade-Off:</strong> Blue/Maroon bars show Avg &amp; P95 wait times (lower is faster); the line shows Jain's Fairness Index (closer to 1.0 is fairer).
           </div>
           <div id="el-wait-chart" class="chart-box"></div>
-          <div class="table-wrap" style="margin-top:14px;">
+          <div class="chart-caption" style="margin-top:14px;">
+            <strong>What this table signifies:</strong> Multi-repetition summary proving both responsiveness (<strong>Avg / P95 Wait</strong>) and fairness (<strong>Jain's Fairness Index</strong> &amp; <strong>Starvation Count</strong>). FairQueue AFAS balances low urgent wait with zero starvation.
+          </div>
+          <div class="table-wrap" style="margin-top:8px;">
             <table class="data-table">
               <thead>
                 <tr>

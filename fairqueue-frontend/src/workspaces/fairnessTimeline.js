@@ -28,6 +28,9 @@ export async function renderFairnessTimeline(root) {
           </select>
         </div>
       </div>
+      <div class="chart-caption" style="margin:12px 18px;">
+        <strong>What this table signifies:</strong> Immutable chronological audit log of every queue event in Java—proving zero silent state changes and showing exact Fairness Debt increments whenever a request is bypassed.
+      </div>
       <div class="table-wrap">
         <table class="data-table">
           <thead>

@@ -136,6 +136,9 @@ export async function renderAdvancedResearchLab(root) {
           </div>
 
           <h3 style="font-size:13px;margin:14px 0 8px;color:var(--bg-sidebar);">Pareto Frontier Candidates</h3>
+          <div class="chart-caption">
+            <strong>What this table signifies:</strong> Each row is a tested <code>(Parameter Combo, Policy)</code> pair. <strong>PARETO EFFICIENT</strong> configurations represent optimal trade-offs where you cannot improve Avg Wait without sacrificing Fairness (or vice versa).
+          </div>
           <div class="table-wrap">
             <table class="data-table">
               <thead>

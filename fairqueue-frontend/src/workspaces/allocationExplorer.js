@@ -78,6 +78,9 @@ export async function renderAllocationExplorer(root) {
               : ''
           }
         </div>
+        <div class="chart-caption" style="margin:12px 18px;">
+          <strong>What this table signifies:</strong> Every eligible <code>WAITING</code> candidate evaluated at this allocation step, ranked by final AFAS score <code>S(i) = wU&middot;U + wA&middot;A + wF&middot;F</code>. Rank <strong>#1</strong> wins the resource; bypassed candidates gain Fairness Debt.
+        </div>
         <div class="table-wrap">
           <table class="data-table">
             <thead>

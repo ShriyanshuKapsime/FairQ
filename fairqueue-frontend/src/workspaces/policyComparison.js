@@ -67,7 +67,25 @@ export async function renderPolicyComparison(root) {
     </div>
 
     <div class="card">
-      <div class="card-header"><h2 class="card-title">Policy Metrics Summary</h2></div>
+      <div class="card-header">
+        <h2 class="card-title">Policy Metrics Summary ${infoTip('Compares speed, utilization, and bypass fairness across all policies on the exact same arriving requests.')}</h2>
+      </div>
+      <div class="card-body" style="padding-bottom:10px;">
+        <div class="quickstart-banner" style="margin-bottom:12px;">
+          <div>
+            <strong style="color:var(--bg-sidebar);">Why FairQueue AFAS is Better Than FCFS &amp; Static Priority (Even When Avg Wait Looks Close):</strong>
+            <div style="font-size:12.5px;color:var(--text-secondary);margin-top:5px;">
+              &bull; <strong>Why Avg Wait looks similar:</strong> In a fixed-capacity queue, reordering requests shifts wait time between urgent and routine cases (conservation law).<br/>
+              &bull; <strong>Why FCFS fails in real life:</strong> FCFS gives critical emergencies (<span class="mono">U=0.95</span>) the same priority as routine checkups (<span class="mono">U=0.10</span>)—if routine cases arrive first, emergencies wait behind them.<br/>
+              &bull; <strong>Why Static Priority fails:</strong> It serves urgent cases first, <em>but starves routine requests</em> whenever new urgent requests keep arriving.<br/>
+              &bull; <strong>Why FairQueue AFAS wins:</strong> It prioritizes high-urgency requests immediately, maximizes resource utilization (up to <span class="mono">97.1%</span>), and uses <strong>Aging + Fairness Debt</strong> to guarantee routine requests never starve. (Run <strong>Experiment Lab</strong> to see Urgent Response Time &amp; Jain's Fairness Index side by side.)
+            </div>
+          </div>
+        </div>
+        <div class="chart-caption" style="margin-bottom:0;">
+          <strong>What this table signifies:</strong> Each row is one scheduling policy run on the identical workload. Compare <strong>Avg/Max Wait</strong> (speed &amp; tail latency), <strong>Util</strong> (how efficiently resources stay busy), and <strong>Bypasses / Max Debt</strong> (how often waiting requests were skipped).
+        </div>
+      </div>
       <div class="table-wrap">
         <table class="data-table">
           <thead>

@@ -65,7 +65,10 @@ export async function renderExperimentReports(root) {
           </div>
           <div id="er-chart" class="chart-box"></div>
 
-          <div class="table-wrap" style="margin-top:14px;">
+          <div class="chart-caption" style="margin-top:14px;">
+            <strong>What this table signifies:</strong> Saved benchmark breakdown across scheduling policies. Higher <strong>Jain's Index</strong> (closer to 1.0) and lower <strong>Starvation</strong> indicate fairer scheduling without sacrificing throughput.
+          </div>
+          <div class="table-wrap" style="margin-top:8px;">
             <table class="data-table">
               <thead>
                 <tr>
