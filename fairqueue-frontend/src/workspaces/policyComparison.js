@@ -1,6 +1,7 @@
 import { api } from '../api/client.js';
 import { escapeHtml, fmtNum, fmtPct, showToast } from '../components/ui.js';
 import { renderChart } from '../components/charts.js';
+import { renderHubNav, LAB_TABS } from '../components/subnav.js';
 
 let selectedWorkloadId = 'contention-stress';
 let lastComparison = null;
@@ -22,6 +23,7 @@ export async function renderPolicyComparison(root) {
   const results = lastComparison?.results || [];
 
   root.innerHTML = `
+    ${renderHubNav(LAB_TABS, '#/policy-comparison')}
     <div class="card">
       <div class="card-header">
         <h2 class="card-title">Identical-Workload Policy Comparison (Java Simulation)</h2>

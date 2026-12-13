@@ -1,5 +1,6 @@
 import { api } from '../api/client.js';
 import { escapeHtml, fmtNum, fmtTime } from '../components/ui.js';
+import { renderHubNav, AUDIT_TABS } from '../components/subnav.js';
 
 let selectedOpportunity = null;
 
@@ -11,6 +12,7 @@ export async function renderAllocationExplorer(root) {
   const active = decisions.find((d) => d.opportunityNumber === selectedOpportunity) || null;
 
   root.innerHTML = `
+    ${renderHubNav(AUDIT_TABS, '#/allocation-explorer')}
     <div class="grid-sidebar-main">
       <div class="card">
         <div class="card-header">

@@ -18,58 +18,58 @@ import { renderConceptExplorer } from './workspaces/conceptExplorer.js';
 
 const ROUTES = {
   'command-centre': {
-    title: 'Command Centre',
-    subtitle: 'Live Queue, Resource Management & Atomic Allocation Telemetry',
+    title: 'Live Demo',
+    nav: 'command-centre',
     render: renderCommandCentre
   },
   'allocation-explorer': {
-    title: 'Allocation Explorer',
-    subtitle: 'Decision Audit Trail & Candidate Score Breakdown',
+    title: 'Decision Audit',
+    nav: 'allocation-explorer',
     render: renderAllocationExplorer
   },
   'fairness-timeline': {
-    title: 'Fairness Timeline',
-    subtitle: 'Chronological Request Lifecycle & Bypass Debt Events',
+    title: 'Decision Audit',
+    nav: 'allocation-explorer',
     render: renderFairnessTimeline
   },
   'domain-explorer': {
-    title: 'Domain Explorer',
-    subtitle: 'Multi-Domain Profiles, Urgency Rules & Persistent Overrides',
+    title: 'Domains & AHP',
+    nav: 'domain-explorer',
     render: renderDomainExplorer
   },
   'ahp-policy-studio': {
-    title: 'AHP Policy Studio',
-    subtitle: 'Saaty Pairwise Comparisons, Consistency Ratio & Weight Profiles',
+    title: 'Domains & AHP',
+    nav: 'domain-explorer',
     render: renderAhpPolicyStudio
   },
   'policy-comparison': {
-    title: 'Policy Comparison',
-    subtitle: 'Identical-Workload Simulation Across Scheduling Policies',
+    title: 'Benchmarks & Lab',
+    nav: 'policy-comparison',
     render: renderPolicyComparison
   },
   'scenario-builder': {
-    title: 'Scenario Builder',
-    subtitle: 'Author, Validate & Persist Custom Simulation Workloads',
+    title: 'Benchmarks & Lab',
+    nav: 'policy-comparison',
     render: renderScenarioBuilder
   },
   'experiment-lab': {
-    title: 'Experiment Lab',
-    subtitle: 'Asynchronous Deterministic & Stochastic Experiment Runner',
+    title: 'Benchmarks & Lab',
+    nav: 'policy-comparison',
     render: renderExperimentLab
   },
   'experiment-reports': {
-    title: 'Experiment Reports',
-    subtitle: 'Saved Reports, Analytical Observations & CSV/PDF Exports',
+    title: 'Benchmarks & Lab',
+    nav: 'policy-comparison',
     render: renderExperimentReports
   },
   'advanced-research-lab': {
-    title: 'Advanced Research Lab',
-    subtitle: 'Multi-Dimensional Parameter Sweeps, 2D Heatmaps & Pareto Frontier',
+    title: 'Benchmarks & Lab',
+    nav: 'policy-comparison',
     render: renderAdvancedResearchLab
   },
   'concept-explorer': {
-    title: 'Concept Explorer',
-    subtitle: 'FairQueue Architecture, Java OOP Syllabus & AFAS Sandbox',
+    title: 'Concepts & Code',
+    nav: 'concept-explorer',
     render: renderConceptExplorer
   }
 };
@@ -88,10 +88,9 @@ async function navigate() {
   disposeChartsIn(root);
 
   document.getElementById('workspace-title').textContent = route.title;
-  document.getElementById('workspace-subtitle').textContent = route.subtitle;
 
   document.querySelectorAll('.nav-item').forEach((el) => {
-    el.classList.toggle('active', el.dataset.route === slug);
+    el.classList.toggle('active', el.dataset.route === (route.nav || slug));
   });
 
   setCompanionWorkspace(slug);

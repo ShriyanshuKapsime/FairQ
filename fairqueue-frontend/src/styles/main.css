@@ -913,6 +913,39 @@ body.fq-inspect-active [data-fq-component]:hover {
   font-weight: 600;
 }
 
+.hub-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.hub-tab {
+  padding: 6px 13px;
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.hub-tab:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.hub-tab.active {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
 .modal-backdrop {
   position: fixed;
   inset: 0;

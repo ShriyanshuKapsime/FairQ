@@ -2,6 +2,7 @@ import { api } from '../api/client.js';
 import { store } from '../state/store.js';
 import { escapeHtml, fmtNum, showToast } from '../components/ui.js';
 import { renderChart } from '../components/charts.js';
+import { renderHubNav, LAB_TABS } from '../components/subnav.js';
 
 let activeJobId = null;
 let activeJobState = null;
@@ -20,6 +21,7 @@ export async function renderAdvancedResearchLab(root) {
   const report = activeSweepReport || activeJobState?.sweepResult || null;
 
   root.innerHTML = `
+    ${renderHubNav(LAB_TABS, '#/advanced-research-lab')}
     <div class="card">
       <div class="card-header">
         <h2 class="card-title">Multi-Dimensional Parameter Sweep Lab (Java Engine)</h2>

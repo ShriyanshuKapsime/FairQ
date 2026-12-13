@@ -1,5 +1,6 @@
 import { api } from '../api/client.js';
 import { escapeHtml, fmtTime } from '../components/ui.js';
+import { renderHubNav, AUDIT_TABS } from '../components/subnav.js';
 
 let selectedRequestId = '';
 
@@ -10,6 +11,7 @@ export async function renderFairnessTimeline(root) {
   ]);
 
   root.innerHTML = `
+    ${renderHubNav(AUDIT_TABS, '#/fairness-timeline')}
     <div class="card">
       <div class="card-header">
         <h2 class="card-title">Fairness &amp; Lifecycle Event Timeline (${events.length})</h2>

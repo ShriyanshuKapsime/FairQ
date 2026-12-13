@@ -2,6 +2,7 @@ import { api } from '../api/client.js';
 import { store } from '../state/store.js';
 import { escapeHtml, fmtNum, fmtTime, showToast } from '../components/ui.js';
 import { renderChart } from '../components/charts.js';
+import { renderHubNav, LAB_TABS } from '../components/subnav.js';
 
 let selectedExpId = null;
 
@@ -19,6 +20,7 @@ export async function renderExperimentReports(root) {
   }
 
   root.innerHTML = `
+    ${renderHubNav(LAB_TABS, '#/experiment-reports')}
     <div class="grid-sidebar-main">
       <div class="card">
         <div class="card-header">

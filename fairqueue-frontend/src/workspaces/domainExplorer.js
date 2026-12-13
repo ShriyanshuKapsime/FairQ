@@ -1,6 +1,7 @@
 import { api } from '../api/client.js';
 import { store, setGlobalStatus } from '../state/store.js';
 import { escapeHtml, fmtNum, showToast } from '../components/ui.js';
+import { renderHubNav, CONFIG_TABS } from '../components/subnav.js';
 
 let selectedDomainId = null;
 
@@ -19,6 +20,7 @@ export async function renderDomainExplorer(root) {
   const eff = detail.effectiveQueueProfile;
 
   root.innerHTML = `
+    ${renderHubNav(CONFIG_TABS, '#/domain-explorer')}
     <div class="grid-sidebar-main">
       <div class="card">
         <div class="card-header"><h2 class="card-title">Domains (${domains.length})</h2></div>

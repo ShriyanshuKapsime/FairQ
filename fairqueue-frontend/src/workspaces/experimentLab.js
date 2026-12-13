@@ -1,6 +1,7 @@
 import { api } from '../api/client.js';
 import { escapeHtml, fmtNum, showToast } from '../components/ui.js';
 import { renderChart } from '../components/charts.js';
+import { renderHubNav, LAB_TABS } from '../components/subnav.js';
 
 let activeJobId = null;
 let activeJobState = null;
@@ -17,6 +18,7 @@ export async function renderExperimentLab(root) {
   const result = activeJobState?.experimentResult || null;
 
   root.innerHTML = `
+    ${renderHubNav(LAB_TABS, '#/experiment-lab')}
     <div class="card">
       <div class="card-header">
         <h2 class="card-title">Controlled Experiment Configuration</h2>

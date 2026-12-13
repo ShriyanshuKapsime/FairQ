@@ -35,6 +35,13 @@ export async function renderCommandCentre(root) {
     )
     .join('');
 
+  const domainOptions = (config?.domains || [])
+    .map(
+      (d) =>
+        `<option value="${escapeHtml(d.domainId)}" ${d.domainId === status.activeDomain?.domainId ? 'selected' : ''}>${escapeHtml(d.domainName.split('/')[0].trim())}</option>`
+    )
+    .join('');
+
   const resOptions = (config?.resourceStrategies || [])
     .map(
       (p) =>
@@ -89,14 +96,18 @@ export async function renderCommandCentre(root) {
     <div class="card">
       <div class="card-header">
         <div class="toolbar">
+          <select id="cc-quick-domain" class="select" style="width:155px;" title="Switch demo domain & load sample">
+            ${domainOptions}
+          </select>
           <button id="cc-allocate-next-btn" class="btn btn-primary" data-fq-component="cc-allocate-next">
             Allocate Next &rarr;
           </button>
           <button id="cc-sample-btn" class="btn btn-secondary btn-sm">Load Sample</button>
-          <button id="cc-new-req-btn" class="btn btn-secondary btn-sm">+ New Request</button>
-          <button id="cc-new-res-btn" class="btn btn-secondary btn-sm">+ New Resource</button>
+          <button id="cc-new-req-btn" class="btn btn-secondary btn-sm">+ Request</button>
+          <button id="cc-new-res-btn" class="btn btn-secondary btn-sm">+ Resource</button>
+          ${(snapshot.decisionCount || 0) > 0 ? `<a href="#/allocation-explorer" class="btn btn-accent-outline btn-sm">See Decision Math &rarr;</a>` : ''}
         </div>
-        <button id="cc-reset-btn" class="btn btn-ghost btn-sm" style="color:#b91c1c;">Reset Queue</button>
+        <button id="cc-reset-btn" class="btn btn-ghost btn-sm" style="color:#b91c1c;">Reset</button>
       </div>
 
       <div class="tab-bar" role="tablist">
@@ -276,6 +287,17 @@ export async function renderCommandCentre(root) {
   });
 
   // Quickstart & Toolbar bindings
+  root.querySelector('#cc-quick-domain')?.addEventListener('change', async (e) => {
+    try {
+      const updated = await api.activateDomain(e.target.value, true);
+      setGlobalStatus(updated);
+      showToast(`Switched to ${updated.activeDomain?.domainName?.split('/')[0]?.trim()} sample`);
+      renderCommandCentre(root);
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
+
   root.querySelector('#cc-qs-sample-btn')?.addEventListener('click', () => root.querySelector('#cc-sample-btn')?.click());
   root.querySelector('#cc-qs-tour-btn')?.addEventListener('click', () => document.getElementById('page-tour-btn')?.click());
 

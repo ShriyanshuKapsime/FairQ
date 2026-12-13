@@ -2,6 +2,7 @@ import { api } from '../api/client.js';
 import { setGlobalStatus } from '../state/store.js';
 import { escapeHtml, fmtNum, showToast, openModal } from '../components/ui.js';
 import { renderChart } from '../components/charts.js';
+import { renderHubNav, CONFIG_TABS } from '../components/subnav.js';
 
 let ahpState = {
   urgencyVsAging: 3.0,
@@ -46,6 +47,7 @@ export async function renderAhpPolicyStudio(root) {
   const cr = calcResult.consistencyReport;
 
   root.innerHTML = `
+    ${renderHubNav(CONFIG_TABS, '#/ahp-policy-studio')}
     <div class="grid-2">
       <div class="card">
         <div class="card-header">

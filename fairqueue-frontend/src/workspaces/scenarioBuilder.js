@@ -1,5 +1,6 @@
 import { api } from '../api/client.js';
 import { escapeHtml, showToast } from '../components/ui.js';
+import { renderHubNav, LAB_TABS } from '../components/subnav.js';
 
 let draft = null;
 let validationState = null;
@@ -15,6 +16,7 @@ export async function renderScenarioBuilder(root) {
   }
 
   root.innerHTML = `
+    ${renderHubNav(LAB_TABS, '#/scenario-builder')}
     <div class="grid-sidebar-main">
       <div class="card">
         <div class="card-header">
