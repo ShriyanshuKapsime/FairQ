@@ -7,219 +7,336 @@ It demonstrates how **Adaptive Fair Allocation & Scheduling (AFAS)** prevents st
 ---
 
 ## Table of Contents
-1. [Website Navigation & Features](#1-website-navigation--features)
-2. [Algorithms & Mathematical Models](#2-algorithms--mathematical-models)
-3. [Complete Variable, Parameter & Metric Dictionary](#3-complete-variable-parameter--metric-dictionary)
-4. [All 5 Demo Hubs & 11 Workspaces](#4-all-5-demo-hubs--11-workspaces)
-5. [Architecture & Project Structure](#5-architecture--project-structure)
-6. [Running, Building & Testing](#6-running-building--testing)
-7. [REST API Reference](#7-rest-api-reference)
+1. [Current Website Features & UI/UX](#1-current-website-features--uiux)
+2. [Backend Architecture Diagram](#2-backend-architecture-diagram)
+3. [Complete Backend Java File Reference](#3-complete-backend-java-file-reference)
+4. [Frontend File Reference (`fairqueue-frontend`)](#4-frontend-file-reference-fairqueue-frontend)
+5. [Algorithms & Mathematical Models](#5-algorithms--mathematical-models)
+6. [Complete Variable, Parameter & Metric Dictionary](#6-complete-variable-parameter--metric-dictionary)
+7. [Running, Building & Testing](#7-running-building--testing)
+8. [REST API Reference](#8-rest-api-reference)
 
 ---
 
-## 1. Website Navigation & Features
+## 1. Current Website Features & UI/UX
 
-The FairQueue web application (`fairqueue-frontend`) is a single-page application (SPA) organized into **5 demo-ready sidebar hubs** (while preserving all 11 hash routes) and backed 100% by the Java REST API (`/api/v1/**`). All scheduling math, AHP eigenvector calculations, discrete-event simulations, Pareto dominance checks, and atomic JSON file persistence execute exclusively in Java.
-
-### Core UI & UX Features
-- **5-Hub Streamlined Sidebar (`index.html`, `src/main.js`)**:
-  1. **Live Demo** (`#/command-centre`) — Operational queue, 1-click domain switcher, `Allocate Next`, resource toggles, and request lifecycle actions.
-  2. **Decision Audit** (`#/allocation-explorer` & `#/fairness-timeline`) — Tabbed view of candidate score breakdowns and chronological request event logs.
-  3. **Domains & AHP** (`#/domain-explorer` & `#/ahp-policy-studio`) — Tabbed view of domain profiles/overrides and Saaty AHP weight studio.
-  4. **Benchmarks & Lab** (`#/policy-comparison`, `#/experiment-lab`, `#/experiment-reports`, `#/scenario-builder`, `#/advanced-research-lab`) — Tabbed evaluation suite for policy comparisons, async experiments, CSV/PDF reports, custom scenarios, and 2D parameter sweeps.
-  5. **Concepts & Code** (`#/concept-explorer`) — AFAS score sandbox, 13 core concepts, Java OOP syllabus, and live `.java` source excerpts.
-- **Sticky Telemetry Topbar**: Displays live **Active Domain**, **Active Policy**, **AFAS Weights (`wU/wA/wF`)**, **`↻ Refresh`** (re-syncs live waiting times and aging previews with Java `Clock.systemUTC()`), and **`? Tour`**.
-- **Per-Page Interactive Guided Tours (`src/components/tour.js`)**: Available via **`? Tour`** on every page; spotlights key controls, explains the underlying Java logic in plain language, and supports `Back`, `Next`, `Finish`, and `Esc`.
-- **3-Step Quick Start & Modal Forms (`src/workspaces/commandCentre.js`)**: Shows a 3-step onboarding strip when the queue is empty (`Load Sample` → `Allocate Next` → `Decision Audit`) and uses clean modals for `+ Request` and `+ Resource`.
-- **Idempotent Allocation (`IdempotencyCache.java`)**: `Allocate Next →` sends a unique `Idempotency-Key` header and disables the button while in-flight so accidental double-clicks cannot trigger duplicate allocations.
-- **Collapsible Java Concept Companion (`src/components/companion.js`)**: Starts minimized as a bottom-right **`JAVA Concept Companion`** pill (`#companion-pill`). Expands into a draggable panel with **`Inspect Target`** (capture-phase DOM inspector for `[data-fq-component]` elements), live `.java` source excerpts, and quick-check quizzes, plus `−` (minimize) and `×` (close) controls.
-- **Interactive Visualizations (`src/components/charts.js`)**: Apache ECharts 5 bar charts, donut charts, multi-axis Wait vs. Jain's Index charts, 2D parameter sweep heatmaps, and Pareto frontier scatter plots.
-- **Java-Generated CSV & PDF Exports**: Downloads real `text/csv` and raw PDF 1.4 (`application/pdf`) reports for both saved and transient drill-down results.
+- **Royal Blue, White & Maroon Contrast Design System**: Deep Royal Navy sidebar (`#172554`), Royal Blue primary actions (`#1d4ed8`), crisp white surfaces (`#ffffff`) on `#f1f5f9`, and Maroon (`#9f1239`, `#fff1f2`) contrast badges/KPI highlights with zero side-border clutter and slim custom scrollbars.
+- **5 Demo-Ready Hubs (Preserving All 11 Hash Routes)**:
+  1. **Live Demo** (`#/command-centre`): 1-click Domain Switcher (`Healthcare`, `Banking`, `Education`, `Government`), `Allocate Next →` (with `Idempotency-Key` double-click protection), modal dialogs for `+ Request` & `+ Resource`, clean Queue / Resources / Policy & Settings / Activity tabs, and a direct `See Decision Math →` link.
+  2. **Decision Audit** (`#/allocation-explorer` & `#/fairness-timeline`): Sub-tabbed view of candidate score breakdowns (`U(i)`, `A(i)`, `F(i)`, final score `S(i)`) without horizontal/nested scroll traps, plus chronological request timeline events.
+  3. **Domains & AHP** (`#/domain-explorer` & `#/ahp-policy-studio`): 4 top domain selector cards, Urgency Tiers & Default Resources tables, persistent domain tuning overrides, and Saaty 1–9 AHP pairwise matrix + Consistency Ratio (`CR`) studio.
+  4. **Benchmarks & Lab** (`#/policy-comparison`, `#/experiment-lab`, `#/experiment-reports`, `#/scenario-builder`, `#/advanced-research-lab`): Identical-workload policy comparison showing **Urgent Wait**, **Avg/Max Wait**, **Jain's Fairness Index**, and **Utilization**; async experiment runner defaulting to **Contention Stress Benchmark (10 req)**; saved & transient CSV/PDF 1.4 exports; scenario validator/builder; and 6-mode parameter sweeps with 2D heatmaps & Pareto frontiers.
+  5. **Concepts & Code** (`#/concept-explorer`): 3-tab learning workspace (`1. Interactive AFAS Calculator` with Step 1–4 breakdown cards, `2. Core Concepts` with concise expandable cards, `3. Java Architecture & Source` with live `.java` excerpts).
+- **Unclipped Global `"i"` Hover Tooltips (`#fq-tooltip`)**: Fixed-position `document.body` tooltip engine rendering beside every technical term (`U(i)`, `A(i)`, `F(i)`, `CR`, `λmax`, `CI`, `Jain's Index`, `P95 Wait`, `Starvation`, `Bypasses`, `Pareto Efficient`) without ever clipping inside tables.
+- **"What This Graph / Table Signifies" Captions**: Plain-English explanations above every ECharts graph and every table, plus a callout explaining why **FairQueue AFAS** outperforms **FCFS** (protects urgent cases) and **Static Priority** (prevents low-urgency starvation) while maximizing resource utilization.
+- **Per-Page Interactive Guided Tours (`? Tour`)**: Step-by-step spotlight tour tailored to each of the 11 pages.
+- **Collapsible Java Concept Companion Pill**: Starts minimized as a bottom-right `JAVA Concept Companion` pill; expands into a draggable inspector with `Inspect Target` capture mode, live `.java` source excerpts, and quick quizzes, with `−` (minimize) and `×` (close) controls.
 
 ---
 
-## 2. Algorithms & Mathematical Models
+## 2. Backend Architecture Diagram
 
-### 2.1 Adaptive Fair Allocation & Scheduling (AFAS)
-At each allocation opportunity, `DefaultQueueEngine` (`ReentrantLock`-guarded) filters `WAITING` requests that have at least one compatible `AVAILABLE` resource (`CompatibilityEvaluator`: `request.requiredCapabilities ⊆ resource.capabilities`). Each eligible candidate $i$ is scored by:
-
-$$S(i) = w_U \cdot U(i) + w_A \cdot A(i) + w_F \cdot F(i)$$
-
-- **Tie-Breaking**: Deterministic arrival order / request ID tie-breaking (`TieBreakingPolicy`) when two candidates have equal scores.
-- **Centralized Fairness Debt**: Owned by `FairnessDebtManager` in `fairqueue-core`. Whenever an eligible `WAITING` request is bypassed in favor of another candidate during `allocateNext()`, its integer `fairnessDebt` increases by `debtIncrementStep` (capped at `maxDebt`). When `startService()` is called, `fairnessDebt` resets to `0`.
-
-### 2.2 All 5 Scheduling Policies
-| Policy ID | Name | Scoring / Selection Rule | Starvation Risk |
-| :--- | :--- | :--- | :--- |
-| `FAIRQUEUE_AFAS` | FairQueue AFAS | $S(i) = w_U U(i) + w_A A(i) + w_F F(i)$ | Low (bounded by aging + bypass debt) |
-| `FCFS` | First Come First Served | Earliest `arrivalTimestamp` first | None (ignores urgency) |
-| `STATIC_PRIORITY` | Static Priority | Highest $U(i)$ only | High for low-$U$ requests under contention |
-| `AGING_ONLY` | Aging Only | Combines $U(i)$ and $A(i)$ without bypass debt | Moderate under bursty high-$U$ arrivals |
-| `AGING_DEBT` | Aging + Fairness Debt | Combines $A(i)$ and $F(i)$ without static $U(i)$ | Very low |
-
-### 2.3 All 3 Resource Selection Strategies
-Given the set of `AVAILABLE` resources compatible with the winning request:
-1. `CAPABILITY_SPECIFICITY` (**Capability Specificity First**): Selects the compatible resource with the **fewest total capabilities** (minimizing over-qualification so specialized resources stay available for specialized requests).
-2. `LEAST_UTILIZED` (**Least Utilized Compatible**): Selects the compatible resource with the lowest `totalBusyMillis` to balance wear/load.
-3. `FIRST_AVAILABLE` (**First Available Compatible**): Deterministic ID-sorted selection.
-
-### 2.4 Analytic Hierarchy Process (AHP) & Consistency Check
-Given user pairwise comparisons $a_{UA}$ (`urgencyVsAging`), $a_{UF}$ (`urgencyVsFairnessDebt`), and $a_{AF}$ (`agingVsFairnessDebt`) on Saaty's $1\text{--}9$ scale, Java constructs the $3\times 3$ reciprocal matrix $M$ where $M_{ji} = 1 / M_{ij}$ and $M_{ii} = 1$.
-
-- **Weight Derivation (`AhpWeightCalculator`)**:
-  - `PRINCIPAL_EIGENVECTOR`: Power-iteration approximation of the dominant eigenvector normalized so $w_U + w_A + w_F = 1.0$.
-  - `NORMALIZED_COLUMN_AVERAGE`: Column-sum normalization followed by row averaging.
-- **Consistency Analysis (`ConsistencyAnalyzer`)**:
-  $$\lambda_{\max} = \frac{1}{n}\sum_{i=1}^{n}\frac{(M \mathbf{w})_i}{w_i}, \qquad CI = \frac{\lambda_{\max} - n}{n - 1}, \qquad CR = \frac{CI}{RI}$$
-  For $n = 3$, Saaty's Random Index is $RI = 0.58$. If $CR \ge 0.10$ (`warningThreshold`), a consistency warning is triggered and explicit acknowledgement (`acknowledgeInconsistency = true`) is required before saving or applying.
-
-### 2.5 Fairness & Research Analytics
-- **Jain's Fairness Index**: Measures how evenly waiting times $\{x_1, \dots, x_k\}$ are distributed across requests:
-  $$J(x_1, \dots, x_k) = \frac{\left(\sum_{i=1}^{k} x_i\right)^2}{k \cdot \sum_{i=1}^{k} x_i^2} \in \left[\frac{1}{k},\ 1\right]$$
-  Values closer to $1.0$ indicate more uniform waiting times.
-- **Stochastic Simulation (`SEEDED_STOCHASTIC`)**: Uses deterministic `SplitMix64` PRNG seeded by `randomSeed + repetitionIndex` to perturb inter-arrival offsets by `±arrivalVariationRatio` and service durations by `±durationVariationRatio`.
-- **Pareto Frontier (`ParetoAnalyzer`)**: Evaluates each `(combination, policy)` candidate across multiple objectives (minimizing `averageWaitingSeconds`, `p95WaitingSeconds`, `starvationCount`; maximizing `jainsFairnessIndex`, and optionally `throughputPerHour`). Non-dominated solutions are marked `paretoEfficient = true`.
-
----
-
-## 3. Complete Variable, Parameter & Metric Dictionary
-
-### 3.1 AFAS & Queue Engine Variables
-| Symbol | API / Java Field | Type / Range | Description |
-| :--- | :--- | :--- | :--- |
-| $U(i)$ | `normalizedUrgency` | `double` $[0.0, 1.0]$ | Normalized urgency score assigned to request $i$ (directly or via `DomainAdapter`). |
-| $A(i)$ | `agingPreview` / `agingValue` | `double` $[0.0, 1.0]$ | Normalized waiting-time factor: $\min(1.0,\ \text{waitingSeconds} / T_{\text{sat}})$. |
-| $F(i)$ | `fairnessDebtValue` | `double` $[0.0, 1.0]$ | Normalized fairness debt: $\min(1.0,\ \text{fairnessDebt} / \text{maxDebt})$. |
-| — | `fairnessDebt` / `rawDebtAtDecision` | `int` $[0, \text{maxDebt}]$ | Raw integer bypass count accrued while eligible and `WAITING`. |
-| $w_U$ | `urgencyWeight` | `double` $[0.0, 1.0]$ | Weight applied to urgency $U(i)$. |
-| $w_A$ | `agingWeight` | `double` $[0.0, 1.0]$ | Weight applied to aging $A(i)$. |
-| $w_F$ | `fairnessDebtWeight` | `double` $[0.0, 1.0]$ | Weight applied to fairness debt $F(i)$. Constraint: $w_U + w_A + w_F = 1.0$. |
-| $S(i)$ | `finalScore` | `double` $[0.0, 1.0]$ | Composite AFAS score: $w_U U(i) + w_A A(i) + w_F F(i)$. |
-| $T_{\text{sat}}$ | `agingSaturationSeconds` | `long` $\ge 1$ (default `300` or domain-specific) | Seconds of waiting after which $A(i)$ saturates at $1.0$. |
-| — | `maxDebt` | `int` $\ge 1$ (default `5` or domain-specific) | Maximum raw fairness debt cap. |
-| — | `debtIncrementStep` | `int` $\ge 1$ (default `1`) | Debt added to each bypassed eligible candidate per `allocateNext()`. |
-
-### 3.2 Request & Resource Lifecycle Variables
-| API / Java Field | Type / Values | Description |
-| :--- | :--- | :--- |
-| `requestId` | `String` | Unique request identifier (e.g., `PAT-001`, `REQ-001`). |
-| `serviceCategory` | `String` | Domain service category (e.g., `EMERGENCY_DEPT`, `TRIAGE`, `GENERAL`). |
-| `requiredCapabilities` | `Set<String>` | Capabilities a resource must possess to serve this request. |
-| `status` (Request) | `WAITING`, `ASSIGNED`, `SERVING`, `COMPLETED`, `CANCELLED`, `EXPIRED` | Strict state machine enforced by `RequestStatus`. |
-| `waitingSeconds` | `double` | Elapsed seconds since `arrivalTimestamp` (until assignment or terminal state). |
-| `resourceId` | `String` | Unique service resource identifier (e.g., `MED-ER-01`, `RES-01`). |
-| `capabilities` | `Set<String>` | Capabilities provided by the resource. |
-| `status` (Resource) | `AVAILABLE`, `BUSY`, `OFFLINE` | `BUSY` is engine-managed only (manual `PUT` to `BUSY` returns `409 Conflict`). |
-| `completedCount` | `long` | Total requests completed by this resource. |
-| `totalBusyMillis` | `long` | Cumulative service time in milliseconds. |
-
-### 3.3 AHP Variables
-| API / Java Field | Type / Range | Description |
-| :--- | :--- | :--- |
-| `urgencyVsAging` | `double` $[1/9, 9]$ | Saaty pairwise preference of Urgency over Aging. |
-| `urgencyVsFairnessDebt` | `double` $[1/9, 9]$ | Saaty pairwise preference of Urgency over Fairness Debt. |
-| `agingVsFairnessDebt` | `double` $[1/9, 9]$ | Saaty pairwise preference of Aging over Fairness Debt. |
-| `method` | `PRINCIPAL_EIGENVECTOR` \| `NORMALIZED_COLUMN_AVERAGE` | Eigenvector calculation method. |
-| `lambdaMax` ($\lambda_{\max}$) | `double` | Principal eigenvalue of the $3\times 3$ pairwise matrix. |
-| `consistencyIndex` ($CI$) | `double` | $(\lambda_{\max} - 3) / 2$. |
-| `randomIndex` ($RI$) | `double` (`0.58` for $n=3$) | Saaty Random Index baseline. |
-| `consistencyRatio` ($CR$) | `double` | $CI / RI$. |
-| `warningTriggered` | `boolean` | `true` when $CR \ge 0.10$. |
-| `acknowledgeInconsistency` | `boolean` | Must be `true` to save/apply weights when `warningTriggered == true`. |
-
-### 3.4 Experiment & Parameter Sweep Variables
-| API / Java Field | Type / Default | Description |
-| :--- | :--- | :--- |
-| `mode` | `DETERMINISTIC` \| `SEEDED_STOCHASTIC` | Simulation execution mode. |
-| `repetitions` | `int` ($1\text{--}200$) | Number of simulation repetitions per policy. |
-| `randomSeed` | `long` (default `42`) | Base seed for reproducible `SplitMix64` RNG. |
-| `urgentThreshold` | `double` $[0.0, 1.0]$ (default `0.75`) | Cutoff defining "urgent" requests for `urgentResponseTimeSeconds`. |
-| `starvationThresholdSeconds` | `long` (default `300`) | Wait duration beyond which a request counts toward `starvationCount`. |
-| `arrivalVariationRatio` | `double` $[0.0, 0.90]$ | Relative jitter applied to request arrival times in stochastic mode. |
-| `durationVariationRatio` | `double` $[0.0, 0.90]$ | Relative jitter applied to service durations in stochastic mode. |
-| `sweepType` | `WEIGHT_SINGLE_VARIABLE`, `WEIGHT_GRID`, `ARRIVAL_LOAD`, `RESOURCE_CAPACITY`, `SERVICE_DURATION`, `COMBINED` | Parameter sweep dimension mode. |
-| `maxCombinations` | `int` ($1\text{--}500$, default `120`) | Safety cap on expanded sweep combinations. |
-| `includeThroughputInPareto` | `boolean` | Whether `throughputPerHour` is included as a Pareto objective. |
-
-### 3.5 Output & Analytics Metrics
-| API / Java Field | Unit | Description |
-| :--- | :--- | :--- |
-| `averageWaitingSeconds` | seconds | Mean waiting time across requests. |
-| `medianWaitingSeconds` | seconds | 50th percentile waiting time. |
-| `p95WaitingSeconds` | seconds | 95th percentile waiting time. |
-| `maxWaitingSeconds` | seconds | Worst-case (maximum) waiting time observed. |
-| `averageTurnaroundSeconds` | seconds | Mean total time from arrival to completion. |
-| `throughputPerHour` | req/hr | Completed requests extrapolated per hour of simulation span. |
-| `resourceUtilizationRatio` | $[0, 1]$ | Fraction of total resource-time spent `BUSY`. |
-| `availableCapacityUtilizationRatio` | $[0, 1]$ | Fraction of non-offline (`AVAILABLE`/`BUSY`) capacity utilized. |
-| `urgentResponseTimeSeconds` | seconds | Mean wait time for requests with $U(i) \ge \text{urgentThreshold}$. |
-| `starvationCount` | count | Number of requests exceeding `starvationThresholdSeconds`. |
-| `jainsFairnessIndex` | $[1/k, 1]$ | Fairness of waiting-time distribution across requests. |
-| `totalBypasses` | count | Total times eligible requests were bypassed across all opportunities. |
-| `totalDebtAccrued` | count | Cumulative fairness debt incremented across the run. |
-| `compatibilityFailureCount` | count | Requests that could not match any resource capability. |
-
----
-
-## 4. All 5 Demo Hubs & 11 Workspaces
-
-| Hub | Workspace | Route | Purpose |
-| :--- | :--- | :--- | :--- |
-| **1. Live Demo** | Command Centre | `#/command-centre` | 1-click domain switcher, `Allocate Next`, modals for `+ Request` / `+ Resource`, tabbed Queue / Resources / Policy & Settings / Activity. |
-| **2. Decision Audit** | Allocation Explorer | `#/allocation-explorer` | Inspect every `AllocationDecisionRecord`, candidate ranks, $U/A/F$ breakdown, bypassed debt updates, and ineligibility reasons. |
-| **2. Decision Audit** | Fairness Timeline | `#/fairness-timeline` | Per-request chronological `QueueTimelineEvent` viewer. |
-| **3. Domains & AHP** | Domain Explorer | `#/domain-explorer` | Switch Healthcare, Banking, Education, or Government profiles and persist domain parameter overrides. |
-| **3. Domains & AHP** | AHP Policy Studio | `#/ahp-policy-studio` | Saaty $1\text{--}9$ pairwise comparisons, $3\times 3$ reciprocal matrix, $CR$ check, and weight profile CRUD. |
-| **4. Benchmarks & Lab** | Policy Comparison | `#/policy-comparison` | Identical-workload side-by-side simulation across all 5 policies with ECharts comparison charts. |
-| **4. Benchmarks & Lab** | Experiment Lab | `#/experiment-lab` | Run async deterministic/stochastic experiments with progress polling and cancellation. |
-| **4. Benchmarks & Lab** | Experiment Reports | `#/experiment-reports` | Inspect saved or transient drill-down reports and export CSV / PDF 1.4. |
-| **4. Benchmarks & Lab** | Scenario Builder | `#/scenario-builder` | Author, validate against Java domain rules, duplicate, and persist `CustomScenario`s. |
-| **4. Benchmarks & Lab** | Advanced Research Lab | `#/advanced-research-lab` | Configure 6 parameter sweep types, inspect 2D heatmaps & Pareto frontiers, and drill into combinations. |
-| **5. Concepts & Code** | Concept Explorer | `#/concept-explorer` | Search 13 FairQueue concepts, filter Java OOP syllabus modules, read live `.java` source excerpts, and test scores in the AFAS Sandbox. |
-
----
-
-## 5. Architecture & Project Structure
-
-### Multi-Module Maven Reactor (Java 24)
-| Module | Role |
-| :--- | :--- |
-| `fairqueue-core` | Zero-dependency core engine (`DefaultQueueEngine` with `ReentrantLock`), policies, AHP math, `FairnessDebtManager`, `DomainRegistry`, operational metrics. |
-| `fairqueue-simulation` | Discrete-event simulation (`SimulatedClock`, `WorkloadComparisonRunner`, `ExperimentRunner`, `ParameterSweepRunner`, `ParetoAnalyzer`), atomic JSON persistence (`FairQueueDataStore`), and dependency-free CSV & PDF 1.4 exporters. |
-| `fairqueue-application` | UI-agnostic `FairQueueApplicationService`, domain adapters, `PolicyCatalog`, `ConceptCatalog`, `WebComponentRegistry`, and `SourceExcerptReader`. |
-| `fairqueue-api` | **Spring Boot 3.5.16** REST API (`/api/v1/**`), bounded `AsyncJobService`, `IdempotencyCache`, `GlobalExceptionHandler`, CORS, and binary CSV/PDF streaming. |
-| `fairqueue-demo` | Legacy JavaFX 24 desktop shell (kept intact during migration). |
-| `fairqueue-tests` | Cross-module integration & workflow test suites. |
-
-### Frontend Directory Structure (`fairqueue-frontend`)
 ```text
-fairqueue-frontend/
-├── index.html                  # 5-hub sidebar, single-row topbar, companion pill & tour modal
-├── package.json                # Vite 6 + ECharts 5
-├── vite.config.js              # Dev server (:5173) + /api proxy to :8080
-└── src/
-    ├── main.js                 # Hash router, global bootstrap, topbar & tour wiring
-    ├── api/client.js           # Typed fetch wrapper + binary CSV/PDF download helper
-    ├── state/store.js          # Global reactive state & topbar telemetry sync
-    ├── styles/main.css         # Responsive SaaS design system, tabs, tour & companion CSS
-    ├── components/
-    │   ├── charts.js           # Apache ECharts lifecycle & ResizeObserver wrapper
-    │   ├── companion.js        # Collapsible/draggable Java Concept Companion + Inspect Target
-    │   ├── subnav.js           # Shared hub tab navigation bars
-    │   ├── tour.js             # Per-page interactive guided tour for all 11 workspaces
-    │   └── ui.js               # Toast pills, modal dialog, formatters, XSS escaping
-    └── workspaces/             # 11 modular ES workspace views
++-----------------------------------------------------------------------------------+
+|                        fairqueue-frontend (Browser SPA :5173)                     |
+|   HTML5 + CSS3 + Vanilla ES Modules + Apache ECharts 5 + Vite Dev Proxy (/api)    |
++-----------------------------------------+-----------------------------------------+
+                                          | HTTP / JSON / CSV / PDF (/api/v1/**)
+                                          v
++-----------------------------------------------------------------------------------+
+|                        fairqueue-api (Spring Boot 3.5.16 :8080)                   |
+|  - Controllers (8 REST controllers + GlobalExceptionHandler -> ApiError)          |
+|  - DtoMapper & ApiDtos (Java records -> JSON contracts)                           |
+|  - AsyncJobService (bounded ThreadPoolExecutor for experiments & sweeps)          |
+|  - IdempotencyCache (15s TTL deduplication for POST /allocations/next)            |
++-----------------------------------------+-----------------------------------------+
+                                          | Direct Java Service Calls
+                                          v
++-----------------------------------------------------------------------------------+
+|                    fairqueue-application (Pure Java 24 Facade)                    |
+|  - FairQueueApplicationService (single orchestrator shared by API & Desktop UI)   |
+|  - DomainProfileCatalog + 4 DomainAdapters (Hospital, Banking, Edu, Government)   |
+|  - PolicyCatalog + ConceptCatalog + WebComponentRegistry + SourceExcerptReader    |
++--------------------+-----------------------------------------+--------------------+
+                     |                                         |
+                     v                                         v
++----------------------------------------+   +--------------------------------------+
+|  fairqueue-simulation (Pure Java 24)   |   |    fairqueue-core (Zero Deps)        |
+|  - SimulatedClock & WorkloadComparison |   |  - DefaultQueueEngine (ReentrantLock)|
+|  - ExperimentRunner & SplitMix64 RNG   |   |  - AllocationCoordinator             |
+|  - ParameterSweepRunner & Pareto       |   |  - 5 SchedulingPolicies + AFAS Math  |
+|  - HeatmapMatrixData & Insights        |   |  - FairnessDebtManager & AgingCalc   |
+|  - FairQueueDataStore (Atomic JSON)    |   |  - 3 ResourceSelectionPolicies       |
+|  - Raw CSV & PDF 1.4 Exporters         |   |  - AhpWeightCalculator & Consistency |
++--------------------+-------------------+   |  - DomainRegistry & Immutable Models |
+                     |                       +--------------------------------------+
+                     v
++----------------------------------------+   +--------------------------------------+
+|   Local Disk Persistence (/data/)      |   |  fairqueue-demo (Legacy JavaFX 24)   |
+|   profiles/ scenarios/ experiments/    |   |  13 FXML views + 13 FX Controllers   |
+|   research/ settings/                  |   +--------------------------------------+
++----------------------------------------+
+```
+
+### Maven Module Dependency Graph (Acyclic)
+```text
+fairqueue-core (0 runtime deps)
+  ▲
+  ├── fairqueue-simulation ──▶ fairqueue-core
+  │
+  ├── fairqueue-application ─▶ fairqueue-core + fairqueue-simulation (0 JavaFX, 0 Spring)
+  │     ▲
+  │     └── fairqueue-api ───▶ fairqueue-core + fairqueue-simulation + fairqueue-application + Spring Boot 3.5.16
+  │
+  ├── fairqueue-demo ────────▶ fairqueue-core + fairqueue-simulation + JavaFX 24.0.1
+  │
+  └── fairqueue-tests ───────▶ fairqueue-core + fairqueue-simulation + fairqueue-demo + JUnit 5
 ```
 
 ---
 
-## 6. Running, Building & Testing
+## 3. Complete Backend Java File Reference
+
+### 3.1 `fairqueue-core` — Zero-Dependency Core Scheduling & AHP Engine
+
+#### `com.fairqueue.core.engine`
+| File | Responsibility |
+| :--- | :--- |
+| `QueueEngine.java` | Public engine interface defining request/resource registration, `allocateNext()`, lifecycle transitions, and snapshots. |
+| `DefaultQueueEngine.java` | Thread-safe (`ReentrantLock`) implementation managing queue state, listeners (notified outside locks), and atomic allocation opportunities. |
+| `AllocationCoordinator.java` | Coordinates compatibility filtering, scoring via `SchedulingPolicy`, resource selection, and centralized bypass debt updates. |
+| `CompatibilityEvaluator.java` | Evaluates capability matching (`request.requiredCapabilities ⊆ resource.capabilities`) and builds ineligibility reasons. |
+| `SchedulingContext.java` | Immutable evaluation context (current timestamp, `QueueProfile`, eligible requests, compatible resources). |
+| `EngineEventListener.java` | Callback interface notified whenever engine state changes. |
+| `OperationalMetrics.java` | Immutable operational KPI snapshot (counts, average/max wait, utilization ratios). |
+| `OperationalMetricsCalculator.java` | Computes `OperationalMetrics` from any `QueueSnapshot`. |
+
+#### `com.fairqueue.core.algorithm`
+| File | Responsibility |
+| :--- | :--- |
+| `SchedulingPolicy.java` | Strategy interface for candidate ranking and selection. |
+| `AbstractScoringPolicy.java` | Base class implementing candidate scoring, deterministic tie-breaking, and `CandidateScoreBreakdown` construction. |
+| `FairQueuePolicy.java` | Full AFAS policy combining normalized Urgency $U(i)$, Aging $A(i)$, and Fairness Debt $F(i)$. |
+| `FcfsPolicy.java` | Baseline First-Come, First-Served scheduling by arrival timestamp. |
+| `StaticPriorityPolicy.java` | Pure urgency $U(i)$ scheduling baseline. |
+| `AgingOnlyPolicy.java` | Combines Urgency $U(i)$ and Aging $A(i)$ without bypass fairness debt. |
+| `AgingDebtPolicy.java` | Schedules using Aging $A(i)$ and Fairness Debt $F(i)$ without static urgency dominance. |
+| `PriorityCalculator.java` | Authoritative AFAS math (`calculateAfasScore(u, a, f, weightProfile)`). |
+| `AgingCalculator.java` | Computes normalized aging $A(i) = \min(1.0, t_{\text{wait}} / T_{\text{sat}})$. |
+| `FairnessDebtManager.java` | Centralized postponement debt owner (`incrementOnBypass`, `normalizeDebt`, `clearOnServiceStart`). |
+| `PolicySelection.java` | Immutable result pairing selected candidate ID with ordered candidate breakdowns. |
+
+#### `com.fairqueue.core.ahp`
+| File | Responsibility |
+| :--- | :--- |
+| `PairwiseComparisonMatrix.java` | Validates and stores Saaty $n \times n$ reciprocal matrices ($M_{ji} = 1/M_{ij}$). |
+| `AhpWeightCalculator.java` | Derives normalized criteria weights via `PRINCIPAL_EIGENVECTOR` or `NORMALIZED_COLUMN_AVERAGE`. |
+| `ConsistencyAnalyzer.java` | Computes $\lambda_{\max}$, $CI$, Saaty $RI$, Consistency Ratio $CR$, and `CR >= 0.10` warnings (`ConsistencyReport`). |
+| `WeightProfile.java` | Immutable normalized weight triple ($w_U + w_A + w_F = 1.0$) with optional source matrix & consistency report. |
+| `WeightPresetCatalog.java` | Built-in presets (`balanced`, `urgencyFocused`, `fairnessFocused`, `waitingTimeFocused`). |
+
+#### `com.fairqueue.core.config`
+| File | Responsibility |
+| :--- | :--- |
+| `QueueProfile.java` | Immutable engine profile bundling urgency, aging, fairness, weights, resource selection, and tie-breaking configs. |
+| `AgingPolicyConfig.java` | Configures `agingSaturationTime` ($T_{\text{sat}}$). |
+| `FairnessPolicyConfig.java` | Configures `maxDebt` and `incrementStep`. |
+| `UrgencyPolicy.java` | Maps domain tier labels to normalized urgency values `[0.0, 1.0]`. |
+| `ResourceSelectionPolicy.java` | Strategy interface for choosing one resource among compatible `AVAILABLE` resources. |
+| `CapabilitySpecificityFirstPolicy.java` | Prefers the compatible resource with the fewest extra capabilities. |
+| `LeastUtilizedCompatiblePolicy.java` | Prefers the compatible resource with lowest cumulative `totalBusyMillis`. |
+| `FirstAvailableResourcePolicy.java` | Deterministic ID-ordered compatible resource selection. |
+| `TieBreakingPolicy.java` | Enum defining deterministic tie-breaking rules (`URGENCY_THEN_ARRIVAL_THEN_ID`, etc.). |
+
+#### `com.fairqueue.core.model`, `repository`, `integration`, `exception`
+| File | Responsibility |
+| :--- | :--- |
+| `QueueRequest.java`, `ServiceResource.java`, `QueueSnapshot.java` | Immutable domain snapshots for requests, resources, and engine state. |
+| `RequestStatus.java`, `ResourceStatus.java` | Lifecycle enums with state-transition validation (`WAITING`→`ASSIGNED`→`SERVING`→`COMPLETED`/`CANCELLED`/`EXPIRED`; `AVAILABLE`/`BUSY`/`OFFLINE`). |
+| `AllocationResult.java`, `AllocationOutcome.java` | Result wrapper returned by `allocateNext()`. |
+| `AllocationDecisionRecord.java`, `CandidateScoreBreakdown.java`, `BypassedDebtUpdate.java` | Immutable decision audit records capturing all candidate scores, ranks, eligible/ineligible lists, and debt deltas. |
+| `QueueTimelineEvent.java`, `QueueEventType.java` | Chronological lifecycle and bypass-debt event records. |
+| `QueueRepository.java`, `InMemoryQueueRepository.java` | Repository interface and in-memory backing store used by `DefaultQueueEngine`. |
+| `DomainAdapter.java`, `AbstractDomainAdapter.java`, `DomainProfile.java`, `DomainRegistry.java`, `DomainRequestSpec.java`, `DomainResourceSpec.java`, `DomainUrgencyResult.java`, `DomainUrgencyStrategy.java` | Pluggable multi-domain abstraction translating domain categories/tiers into normalized FairQueue requests & resources. |
+| `FairQueueException.java`, `InvalidProfileException.java`, `InvalidRequestException.java`, `InvalidStateTransitionException.java`, `ResourceUnavailableException.java` | Domain-specific checked/unchecked exceptions mapped cleanly to HTTP 400/404/409 in the API. |
+
+---
+
+### 3.2 `fairqueue-simulation` — Discrete-Event Simulation, Sweeps, Persistence & Reports
+
+#### Simulation & Experiments (`com.fairqueue.simulation`)
+| File | Responsibility |
+| :--- | :--- |
+| `SimulatedClock.java` | Deterministic virtual `Clock` advancing instantaneously between discrete simulation events. |
+| `SimulationWorkload.java`, `SimulationRequestSpec.java` | Immutable workload definitions (initial resources, request arrivals, durations, offline resources). |
+| `WorkloadComparisonRunner.java`, `PolicyComparisonTarget.java`, `PolicyComparisonMetrics.java` | Runs identical workloads across multiple policy targets using `SimulatedClock`. |
+| `ExperimentRunner.java`, `ExperimentConfig.java`, `ExperimentMode.java`, `ExperimentReport.java` | Runs deterministic or multi-repetition stochastic experiments with cancellation and progress callbacks. |
+| `StochasticWorkloadGenerator.java` | Uses deterministic `SplitMix64` PRNG to apply seeded arrival/duration jitter across repetitions. |
+| `PolicyRepetitionMetrics.java`, `PolicyExperimentMetrics.java`, `PolicyAggregateMetrics.java`, `MetricAggregateStats.java`, `ResourceAnalytics.java` | Per-repetition, per-policy, and min/max/mean/stdDev aggregate analytics (Wait percentiles, Jain's Index, Starvation, Utilization). |
+| `CustomScenario.java`, `ScenarioRequestEntry.java`, `ScenarioResourceEntry.java`, `ScenarioValidator.java`, `ScenarioValidationResult.java` | Authoring model and validator checking capability coverage and domain urgency rules. |
+
+#### Parameter Sweeps & Pareto (`com.fairqueue.simulation.sweep`)
+| File | Responsibility |
+| :--- | :--- |
+| `ParameterSweepConfig.java`, `ParameterSweepType.java`, `WeightCriterion.java` | Configuration for all 6 sweep types (`WEIGHT_SINGLE_VARIABLE`, `WEIGHT_GRID`, `ARRIVAL_LOAD`, `RESOURCE_CAPACITY`, `SERVICE_DURATION`, `COMBINED`). |
+| `ParameterSweepValidator.java`, `SweepValidationResult.java`, `InvalidSweepConfigurationException.java`, `ParameterCombination.java` | Validates and expands sweep dimensions (up to 500 combinations). |
+| `ParameterSweepRunner.java`, `ParameterSweepReport.java`, `ParameterSweepCombinationResult.java`, `ParameterSweepProgress.java`, `SweepCancelledException.java` | Executes sweeps asynchronously with cooperative cancellation preserving partial results. |
+| `WorkloadTransformer.java` | Scales arrival loads, capacities, offline counts, and service durations for each combination. |
+| `HeatmapMatrixData.java` | Constructs 2D numeric heatmap matrices in Java for weight grids, load-vs-capacity, and combo-vs-policy views. |
+| `ParetoAnalyzer.java`, `ParetoCandidate.java` | Computes multi-objective non-dominated Pareto frontier sets. |
+| `ResearchInsightGenerator.java` | Generates automated analytical insights from sweep and Pareto outcomes. |
+
+#### Persistence & Exporters (`persistence` & `report`)
+| File | Responsibility |
+| :--- | :--- |
+| `AtomicFileStore.java`, `JsonCodec.java`, `FairQueueDataStore.java`, `StorageLoadResult.java` | Dependency-free JSON serializer and atomic temp-file/replace store under `<repo>/data/`. |
+| `ProfileStorage.java`, `DomainConfigRecord.java`, `StoredWeightProfile.java`, `WeightProfileOrigin.java` | Persists custom/AHP weight profiles and domain configuration overrides. |
+| `ScenarioStorage.java`, `ExperimentStorage.java`, `ParameterSweepStorage.java`, `SettingsStorage.java`, `AppSettingsRecord.java` | Persists custom scenarios, experiment reports, research sweeps, and active domain settings. |
+| `CsvReportExporter.java`, `PdfReportExporter.java` | Generates RFC-4180 CSV and dependency-free raw PDF 1.4 bytes for experiment reports. |
+| `ResearchCsvExporter.java`, `ResearchPdfExporter.java` | Generates multi-combination CSV and raw PDF 1.4 bytes for parameter sweeps. |
+
+---
+
+### 3.3 `fairqueue-application` — UI-Agnostic Application Service & Educational Catalog
+
+| File | Responsibility |
+| :--- | :--- |
+| `FairQueueApplicationService.java` | Central UI-agnostic facade coordinating `QueueEngine`, persistence, AHP, scenarios, experiments, sweeps, exporters, and `createContentionStressWorkload()`. |
+| `PolicyCatalog.java` | Canonical catalog enums (`SchedulingPolicyOption`, `ResourcePolicyOption`) mapping IDs to policy factories. |
+| `DomainProfileCatalog.java` | Registers all 4 built-in domain profiles into `DomainRegistry`. |
+| `HospitalDomainAdapter.java`, `BankingDomainAdapter.java`, `EducationDomainAdapter.java`, `GovernmentDomainAdapter.java` | Concrete domain adapters defining categories, urgency tier scores, default resources, and sample workloads. |
+| `ConceptCatalog.java` | Curated catalog of 13 FairQueue scheduling, fairness, AHP, simulation, and sweep concepts. |
+| `SyllabusModule.java`, `JavaConcept.java`, `JavaClassReference.java`, `QuizQuestion.java` | Semester III OOP Java curriculum definitions and interactive quiz metadata. |
+| `WebComponentRegistry.java`, `WebComponentDescriptor.java` | Maps interactive UI controls (`data-fq-component`) to REST endpoints, execution steps, Java classes, and source anchors. |
+| `SourceExcerptReader.java`, `SourceReference.java` | Path-traversal-safe reader extracting targeted `.java` code snippets from the repository. |
+
+---
+
+### 3.4 `fairqueue-api` — Spring Boot 3.5.16 REST Backend
+
+| File | Responsibility |
+| :--- | :--- |
+| `FairQueueApiApplication.java` | Spring Boot entry point (`@SpringBootApplication`). |
+| `config/FairQueueBeansConfig.java` | Wires `FairQueueApplicationService` (with `fairqueue.data-root` override & clean shutdown) and restricted CORS for Vite (`:5173` / `:4173`). |
+| `controller/HealthController.java` | `GET /api/v1/health` service liveness check. |
+| `controller/ApplicationController.java` | `GET /status`, `GET /configuration`, `PUT /policies`, `POST /sample`, `POST /reset`. |
+| `controller/QueueRequestController.java` | `GET/POST /queue/requests`, `GET /requests/{id}`, `start`, `complete`, `cancel`, `expire`. |
+| `controller/ResourceController.java` | `GET/POST /resources`, `GET /availability`, `PUT /{id}/status` (`409` on manual `BUSY`). |
+| `controller/AllocationAndTimelineController.java` | `POST /allocations/next` (with `Idempotency-Key`), `GET /allocations/history`, `/{opportunityNumber}`, `GET /timeline/events`. |
+| `controller/DomainAndAhpController.java` | `/domains/**`, `/ahp/calculate`, `/weights/profiles/**`, `/weights/apply-ahp`. |
+| `controller/SimulationAndScenarioController.java` | `/simulations/workloads`, `/simulations/compare` (enriched with `urgentResponseTimeSeconds` & `jainsFairnessIndex`), `/scenarios/**`. |
+| `controller/ExperimentAndResearchController.java` | `/experiments/**`, `/research/sweeps/**`, `/jobs/{jobId}` polling & cancellation, Java 2D heatmap builder, CSV/PDF binary streaming. |
+| `controller/ConceptsController.java` | `/concepts/topics`, `/concepts/syllabus`, `/concepts/components`, `/concepts/source`, `/concepts/sandbox/afas`. |
+| `dto/ApiDtos.java`, `dto/DtoMapper.java` | Strongly typed request/response Java records and pure core-to-DTO mappers. |
+| `error/ApiError.java`, `error/GlobalExceptionHandler.java`, `error/ResourceNotFoundException.java` | Uniform JSON error envelope mapping core/validation exceptions to `400`/`404`/`409`/`500` without leaking stack traces. |
+| `service/AsyncJobService.java` | Bounded `ThreadPoolExecutor` managing background experiment & sweep jobs, progress, and partial sweep recovery. |
+| `service/IdempotencyCache.java` | Bounded 15-second TTL `LinkedHashMap` cache preventing duplicate `POST /allocations/next` submissions. |
+| `service/ResearchMetric.java` | Enum extracting `AVG_WAIT`, `P95_WAIT`, `MAX_WAIT`, `JAINS_INDEX`, `STARVATION`, `THROUGHPUT`, and `UTILIZATION` for Java heatmaps. |
+| `test/.../HealthControllerTest.java`, `QueueRequestControllerTest.java`, `FairQueueApiIntegrationTest.java` | Spring Boot `MockMvc` test suites verifying endpoints, idempotency, async jobs, and CSV/PDF exports. |
+
+---
+
+### 3.5 `fairqueue-demo` & `fairqueue-tests` — Legacy JavaFX Desktop App & Integration Suites
+- **`fairqueue-demo`**: Legacy JavaFX 24 desktop shell (`Main.java`, `AppLauncher.java`, `ApplicationSession.java`, `PolicyCatalog.java`, `FormattingHelper.java`, 5 `domain/` adapters, 9 `concepts/` classes, 13 `controller/` classes, and 13 `.fxml` views). Kept intact so all desktop smoke tests pass during migration.
+- **`fairqueue-tests`**: 12 cross-module JUnit 5 suites (`AhpAndPolicyComparisonWorkflowTest`, `ConcurrencyTest`, `CoreDemoSimulationIntegrationTest`, `DomainAdaptersAndSwitchingTest`, `JavaFxShellSmokeTest`, `Phase3WorkflowIntegrationTest`, `Phase51InteractiveAuditTest`, `Phase52PersistenceResetAndUiTest`, `Phase5WorkflowIntegrationTest`, `Phase6ConceptCompanionIntegrityTest`, `Phase6ResearchLabWorkflowTest`, `SimulatedClockAfasIntegrationTest`).
+
+---
+
+## 4. Frontend File Reference (`fairqueue-frontend`)
+
+```text
+fairqueue-frontend/
+├── index.html                  # 5-hub sidebar, single-row topbar, companion pill, tour & modal shells
+├── package.json                # Vite 6.2 + Apache ECharts 5.6
+├── vite.config.js              # Dev server (:5173) + /api proxy to http://localhost:8080
+└── src/
+    ├── main.js                 # Hash router (11 routes -> 5 hubs), global bootstrap, tooltips & tour init
+    ├── api/client.js           # Typed fetch wrapper (/api/v1/**) + binary CSV/PDF blob download helper
+    ├── state/store.js          # Global reactive status/config state & topbar telemetry chip updates
+    ├── styles/main.css         # Royal Blue/White/Maroon palette, slim scrollbars, fixed tooltip & tour CSS
+    ├── components/
+    │   ├── charts.js           # Apache ECharts lifecycle & ResizeObserver auto-resize helper
+    │   ├── companion.js        # Collapsible/draggable Java Concept Companion + capture-phase Inspect Target
+    │   ├── subnav.js           # Shared horizontal hub tab bars (AUDIT_TABS, CONFIG_TABS, LAB_TABS)
+    │   ├── tour.js             # Per-page interactive spotlight tour definitions for all 11 workspaces
+    │   └── ui.js               # Global unclipped floating tooltip engine, toast pills, modals, formatters
+    └── workspaces/
+        ├── commandCentre.js        # Live Demo: 1-click domain switch, Allocate Next, tabs, request/resource modals
+        ├── allocationExplorer.js   # Decision Audit: opportunity selector, clean score breakdown table
+        ├── fairnessTimeline.js     # Event Timeline: per-request chronological QueueTimelineEvent viewer
+        ├── domainExplorer.js       # Domains & AHP: 4 domain cards, urgency tiers, default resources, overrides
+        ├── ahpPolicyStudio.js      # AHP Studio: Saaty 1-9 sliders, 3x3 matrix, CR check, weight CRUD
+        ├── policyComparison.js     # Policy Comparison: Urgent/Avg/Max Wait, Util%, Jain's Index & AFAS callout
+        ├── experimentLab.js        # Experiment Lab: Contention Stress default, async job progress, Urgent Wait
+        ├── experimentReports.js    # Reports: saved & transient drill-down reports + CSV/PDF export buttons
+        ├── scenarioBuilder.js      # Scenarios: custom workload editor, Java validation & CRUD
+        ├── advancedResearchLab.js  # Parameter Sweeps: 6 sweep types, 2D heatmaps & Pareto scatter plot
+        └── conceptExplorer.js      # Concepts & Code: Step 1-4 AFAS calculator, 13 concept cards, Java source
+```
+
+---
+
+## 5. Algorithms & Mathematical Models
+
+### 5.1 Adaptive Fair Allocation & Scheduling (AFAS)
+At each allocation opportunity, `DefaultQueueEngine` filters `WAITING` requests that have at least one compatible `AVAILABLE` resource (`request.requiredCapabilities ⊆ resource.capabilities`). Each eligible candidate $i$ is scored by:
+
+$$S(i) = w_U \cdot U(i) + w_A \cdot A(i) + w_F \cdot F(i)$$
+
+- **Centralized Fairness Debt**: Owned by `FairnessDebtManager` in `fairqueue-core`. Each bypassed eligible request increments its `fairnessDebt` by `debtIncrementStep` (capped at `maxDebt`), and resets to `0` on `startService()`.
+
+### 5.2 All 5 Scheduling Policies & 3 Resource Selection Strategies
+- **Scheduling Policies**: `FAIRQUEUE_AFAS` ($w_U U + w_A A + w_F F$), `FCFS` (arrival time), `STATIC_PRIORITY` ($U$ only), `AGING_ONLY` ($w_U U + w_A A$), `AGING_DEBT` ($A$ + $F$).
+- **Resource Strategies**: `CAPABILITY_SPECIFICITY` (fewest extra capabilities), `LEAST_UTILIZED` (lowest `totalBusyMillis`), `FIRST_AVAILABLE` (deterministic ID order).
+
+### 5.3 Why FairQueue AFAS Beats FCFS & Static Priority
+- **vs. FCFS**: FCFS ignores urgency—an acute emergency ($U = 0.95$) arriving behind routine tasks ($U = 0.10$) waits behind them, inflating **Urgent Wait**. AFAS serves urgent requests immediately while maintaining higher **Resource Utilization** (e.g., `97.1%` vs `92.7%` on Contention Stress).
+- **vs. Static Priority**: Static Priority starves low-urgency requests indefinitely under continuous urgent load. AFAS pairs **Aging $A(i)$** + **Fairness Debt $F(i)$** so bypassed requests steadily gain score and are guaranteed eventual service.
+
+### 5.4 Analytic Hierarchy Process (AHP) & Research Analytics
+- **AHP (`AhpWeightCalculator` & `ConsistencyAnalyzer`)**: Converts Saaty $1\text{--}9$ pairwise judgments into normalized weights via `PRINCIPAL_EIGENVECTOR` or `NORMALIZED_COLUMN_AVERAGE`, and computes $\lambda_{\max}$, $CI = (\lambda_{\max} - 3)/2$, and $CR = CI / 0.58$ (warning if $CR \ge 0.10$).
+- **Jain's Fairness Index**: $J(x_1,\dots,x_k) = \frac{(\sum x_i)^2}{k \sum x_i^2} \in [1/k, 1]$.
+- **Pareto Frontier (`ParetoAnalyzer`)**: Identifies non-dominated configurations balancing low waiting times/starvation against high fairness/throughput.
+
+---
+
+## 6. Complete Variable, Parameter & Metric Dictionary
+
+### AFAS & Queue Engine Variables
+| Symbol | API / Java Field | Type / Range | Description |
+| :--- | :--- | :--- | :--- |
+| $U(i)$ | `normalizedUrgency` | `double` $[0.0, 1.0]$ | Normalized urgency score from domain rules or manual input. |
+| $A(i)$ | `agingPreview` / `agingValue` | `double` $[0.0, 1.0]$ | $\min(1.0,\ \text{waitingSeconds} / T_{\text{sat}})$. |
+| $F(i)$ | `fairnessDebtValue` | `double` $[0.0, 1.0]$ | $\min(1.0,\ \text{fairnessDebt} / \text{maxDebt})$. |
+| — | `fairnessDebt` / `rawDebtAtDecision` | `int` $[0, \text{maxDebt}]$ | Integer bypass count while eligible and `WAITING`. |
+| $w_U, w_A, w_F$ | `urgencyWeight`, `agingWeight`, `fairnessDebtWeight` | `double` $[0.0, 1.0]$ | Criteria weights summing to `1.0`. |
+| $S(i)$ | `finalScore` | `double` $[0.0, 1.0]$ | Composite AFAS score: $w_U U(i) + w_A A(i) + w_F F(i)$. |
+| $T_{\text{sat}}$ | `agingSaturationSeconds` | `long` $\ge 1$ | Seconds of waiting after which $A(i)$ reaches `1.0`. |
+| — | `maxDebt`, `debtIncrementStep` | `int` $\ge 1$ | Cap and per-bypass increment for fairness debt. |
+
+### AHP, Simulation & Output Metrics
+| Field | Type / Unit | Description |
+| :--- | :--- | :--- |
+| `urgencyVsAging`, `urgencyVsFairnessDebt`, `agingVsFairnessDebt` | `double` $[1/9, 9]$ | Saaty pairwise preference ratios. |
+| `lambdaMax`, `consistencyIndex`, `randomIndex`, `consistencyRatio` | `double` | AHP consistency diagnostics ($RI = 0.58$ for $n=3$; `warningTriggered` when $CR \ge 0.10$). |
+| `mode`, `repetitions`, `randomSeed` | enum, `1..200`, `long` | `DETERMINISTIC` or `SEEDED_STOCHASTIC` (`SplitMix64` RNG). |
+| `urgentThreshold`, `starvationThresholdSeconds` | `0.75`, `300s` | Thresholds for `urgentResponseTimeSeconds` and `starvationCount`. |
+| `arrivalVariationRatio`, `durationVariationRatio` | `double` $[0.0, 0.90]$ | Relative stochastic jitter applied to arrivals and service durations. |
+| `urgentResponseTimeSeconds` | seconds | Mean wait time for urgent requests ($U(i) \ge \text{urgentThreshold}$). |
+| `averageWaitingSeconds`, `medianWaitingSeconds`, `p95WaitingSeconds`, `maxWaitingSeconds` | seconds | Mean, 50th percentile, 95th percentile, and worst-case wait times. |
+| `jainsFairnessIndex` | $[1/k, 1.0]$ | Wait-time fairness across requests (`1.0` = perfectly uniform). |
+| `resourceUtilizationRatio`, `availableCapacityUtilizationRatio` | $[0.0, 1.0]$ | Fraction of resource-time spent `BUSY`. |
+| `totalBypasses`, `totalDebtAccrued`, `starvationCount`, `throughputPerHour` | count / req/hr | Contention bypasses, accrued debt, starved requests, and hourly throughput. |
+
+---
+
+## 7. Running, Building & Testing
 
 ### Prerequisites
 - **Java 24** (`JAVA_HOME` configured)
 - **Node.js 20+** and **npm**
 
-### 1. Run Full Maven Test Suite
+### 1. Run Full Maven Reactor Test Suite (All 7 Modules)
 ```powershell
 .\mvnw.cmd test
 ```
@@ -245,5 +362,5 @@ npm run build
 
 ---
 
-## 7. REST API Reference
-See [API_CONTRACT.md](API_CONTRACT.md) for the complete `/api/v1` endpoint specification, request/response DTOs, and error envelope (`ApiError`) details.
+## 8. REST API Reference
+See [API_CONTRACT.md](API_CONTRACT.md) for the complete `/api/v1` endpoint specification, request/response DTOs, and `ApiError` envelope details.
