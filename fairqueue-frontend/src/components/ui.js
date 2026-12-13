@@ -1,0 +1,69 @@
+export function escapeHtml(val) {
+  if (val === null || val === undefined) return '';
+  return String(val)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function fmtNum(val, digits = 2, fallback = '—') {
+  if (val === null || val === undefined || Number.isNaN(Number(val))) return fallback;
+  return Number(val).toFixed(digits);
+}
+
+export function fmtPct(ratio, digits = 1, fallback = '—') {
+  if (ratio === null || ratio === undefined || Number.isNaN(Number(ratio))) return fallback;
+  return `${(Number(ratio) * 100).toFixed(digits)}%`;
+}
+
+export function fmtTime(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  return d.toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+export function showToast(message, isError = false) {
+  const container = document.getElementById('toast-container');
+  if (!container) return;
+  const el = document.createElement('div');
+  el.className = `toast${isError ? ' error' : ''}`;
+  el.textContent = message;
+  container.appendChild(el);
+  setTimeout(() => {
+    el.remove();
+  }, 4200);
+}
+
+export function openModal({ title, bodyHtml, footerHtml = '', onMount = null }) {
+  const backdrop = document.getElementById('modal-backdrop');
+  const titleEl = document.getElementById('modal-title');
+  const bodyEl = document.getElementById('modal-body');
+  const footerEl = document.getElementById('modal-footer');
+  if (!backdrop) return;
+
+  titleEl.textContent = title;
+  bodyEl.innerHTML = bodyHtml;
+  footerEl.innerHTML = footerHtml;
+  backdrop.hidden = false;
+
+  if (onMount) onMount(bodyEl, footerEl, closeModal);
+}
+
+export function closeModal() {
+  const backdrop = document.getElementById('modal-backdrop');
+  if (backdrop) backdrop.hidden = true;
+}
+
+export function initModalHandlers() {
+  const closeBtn = document.getElementById('modal-close-btn');
+  const backdrop = document.getElementById('modal-backdrop');
+  if (closeBtn) closeBtn.addEventListener('click', closeModal);
+  if (backdrop) {
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeModal();
+    });
+  }
+}

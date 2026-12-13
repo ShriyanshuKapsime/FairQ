@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<ScrollPane xmlns="http://javafx.com/javafx/24"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.fairqueue.demo.controller.AllocationExplorerController"
+            fitToWidth="true"
+            styleClass="workspace-scroll">
+
+    <VBox spacing="14" styleClass="workspace-container">
+        <padding>
+            <Insets top="14" right="24" bottom="24" left="24"/>
+        </padding>
+
+        <VBox spacing="2" styleClass="panel">
+            <Label text="Allocation Explorer — Decision Audit &amp; Score Breakdown" styleClass="page-title"/>
+            <Label text="Displays immutable decision-time scores, weights, compatibility constraints, and fairness-debt changes captured at each allocation."
+                   styleClass="muted-subtitle" wrapText="true"/>
+            <Label fx:id="emptyStateLabel"
+                   text="No allocation decisions have been recorded yet. Register resources and requests in Command Centre, then click Allocate Next."
+                   styleClass="empty-banner"
+                   wrapText="true"/>
+        </VBox>
+
+        <HBox spacing="14">
+            <!-- Left: Opportunity List -->
+            <VBox spacing="8" styleClass="panel" prefWidth="280">
+                <Label text="Recorded Opportunities" styleClass="panel-title"/>
+                <ListView fx:id="decisionListView" prefHeight="540"/>
+            </VBox>
+
+            <!-- Right: Decision Details -->
+            <VBox spacing="14" HBox.hgrow="ALWAYS">
+                <!-- Decision Summary -->
+                <VBox spacing="8" styleClass="panel">
+                    <Label text="Decision Summary" styleClass="panel-title"/>
+                    <HBox spacing="12">
+                        <VBox styleClass="metric-cell" prefWidth="110">
+                            <Label text="OPPORTUNITY" styleClass="metric-label"/>
+                            <Label fx:id="summaryOppLabel" text="—" styleClass="metric-value-sm"/>
+                        </VBox>
+                        <VBox styleClass="metric-cell" prefWidth="120">
+                            <Label text="TIMESTAMP" styleClass="metric-label"/>
+                            <Label fx:id="summaryTimestampLabel" text="—" styleClass="metric-value-sm"/>
+                        </VBox>
+                        <VBox styleClass="metric-cell" prefWidth="130">
+                            <Label text="SELECTED REQUEST" styleClass="metric-label"/>
+                            <Label fx:id="summaryWinnerLabel" text="—" styleClass="metric-value-sm"/>
+                        </VBox>
+                        <VBox styleClass="metric-cell" prefWidth="130">
+                            <Label text="SELECTED RESOURCE" styleClass="metric-label"/>
+                            <Label fx:id="summaryResourceLabel" text="—" styleClass="metric-value-sm"/>
+                        </VBox>
+                        <VBox styleClass="metric-cell" HBox.hgrow="ALWAYS">
+                            <Label text="ACTIVE POLICY" styleClass="metric-label"/>
+                            <Label fx:id="summaryPolicyLabel" text="—" styleClass="metric-value-sm"/>
+                        </VBox>
+                    </HBox>
+                    <Label fx:id="summaryReasonLabel" text="No allocation selected." wrapText="true" styleClass="explanation-box"/>
+                </VBox>
+
+                <!-- Candidate Score Breakdown -->
+                <VBox spacing="8" styleClass="panel">
+                    <Label text="Eligible Candidate Score Breakdown (Decision-Time Snapshot)" styleClass="panel-title"/>
+                    <TableView fx:id="candidateTable" prefHeight="200">
+                        <columnResizePolicy>
+                            <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+                        </columnResizePolicy>
+                        <columns>
+                            <TableColumn fx:id="candRankCol" text="Rank" prefWidth="52"/>
+                            <TableColumn fx:id="candIdCol" text="Request ID" prefWidth="88"/>
+                            <TableColumn fx:id="candOutcomeCol" text="Outcome" prefWidth="82"/>
+                            <TableColumn fx:id="candUrgencyCol" text="U" prefWidth="58"/>
+                            <TableColumn fx:id="candWuCol" text="wU" prefWidth="58"/>
+                            <TableColumn fx:id="candAgingCol" text="A" prefWidth="58"/>
+                            <TableColumn fx:id="candWaCol" text="wA" prefWidth="58"/>
+                            <TableColumn fx:id="candFairnessCol" text="F" prefWidth="58"/>
+                            <TableColumn fx:id="candWfCol" text="wF" prefWidth="58"/>
+                            <TableColumn fx:id="candScoreCol" text="Final S" prefWidth="70"/>
+                            <TableColumn fx:id="candDebtCol" text="Debt" prefWidth="50"/>
+                            <TableColumn fx:id="candCompatCol" text="Compatible Resources" prefWidth="140"/>
+                        </columns>
+                    </TableView>
+                    <Label fx:id="formulaExplanationLabel"
+                           text="Select a candidate row to inspect its exact score calculation."
+                           wrapText="true"
+                           styleClass="explanation-box"/>
+                </VBox>
+
+                <!-- Resource Compatibility & Fairness Explanation -->
+                <HBox spacing="14">
+                    <VBox spacing="6" styleClass="panel" HBox.hgrow="ALWAYS">
+                        <Label text="Resource Compatibility &amp; Selection" styleClass="panel-title"/>
+                        <Label text="Available Resources at Opportunity:" styleClass="field-label"/>
+                        <Label fx:id="compatAvailableLabel" text="—" wrapText="true"/>
+                        <Label text="Compatible Resources for Selected Request:" styleClass="field-label"/>
+                        <Label fx:id="compatMatchedLabel" text="—" wrapText="true"/>
+                        <Label text="Selected Resource:" styleClass="field-label"/>
+                        <Label fx:id="compatSelectedLabel" text="—" wrapText="true"/>
+                        <Label text="Resource Selection Strategy:" styleClass="field-label"/>
+                        <Label fx:id="compatStrategyLabel" text="—" wrapText="true"/>
+                    </VBox>
+
+                    <VBox spacing="6" styleClass="panel" HBox.hgrow="ALWAYS">
+                        <Label text="Fairness Debt &amp; Ineligibility Audit" styleClass="panel-title"/>
+                        <ListView fx:id="fairnessExplanationList" prefHeight="185" styleClass="activity-list"/>
+                    </VBox>
+                </HBox>
+            </VBox>
+        </HBox>
+    </VBox>
+</ScrollPane>

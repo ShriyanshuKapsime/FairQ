@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FairQueue — Adaptive Fair Allocation &amp; Scheduling Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/styles/main.css" />
+</head>
+<body>
+  <div id="app-shell" class="app-shell">
+    <!-- Mobile Drawer Backdrop -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+
+    <!-- Navigation Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-brand">
+        <div class="brand-mark" aria-hidden="true">FQ</div>
+        <div class="brand-text">
+          <span class="brand-title">FairQueue</span>
+          <span class="brand-subtitle">AFAS Engine &bull; Java 24</span>
+        </div>
+        <button id="sidebar-close-btn" class="icon-btn mobile-only" aria-label="Close navigation">&times;</button>
+      </div>
+
+      <nav id="sidebar-nav" class="sidebar-nav">
+        <div class="nav-group">
+          <div class="nav-group-label">Operations</div>
+          <a href="#/command-centre" class="nav-item" data-route="command-centre">
+            <span class="nav-dot"></span> Command Centre
+          </a>
+          <a href="#/allocation-explorer" class="nav-item" data-route="allocation-explorer">
+            <span class="nav-dot"></span> Allocation Explorer
+          </a>
+          <a href="#/fairness-timeline" class="nav-item" data-route="fairness-timeline">
+            <span class="nav-dot"></span> Fairness Timeline
+          </a>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-label">Policy &amp; Domains</div>
+          <a href="#/domain-explorer" class="nav-item" data-route="domain-explorer">
+            <span class="nav-dot"></span> Domain Explorer
+          </a>
+          <a href="#/ahp-policy-studio" class="nav-item" data-route="ahp-policy-studio">
+            <span class="nav-dot"></span> AHP Policy Studio
+          </a>
+          <a href="#/policy-comparison" class="nav-item" data-route="policy-comparison">
+            <span class="nav-dot"></span> Policy Comparison
+          </a>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-label">Research &amp; Simulation</div>
+          <a href="#/scenario-builder" class="nav-item" data-route="scenario-builder">
+            <span class="nav-dot"></span> Scenario Builder
+          </a>
+          <a href="#/experiment-lab" class="nav-item" data-route="experiment-lab">
+            <span class="nav-dot"></span> Experiment Lab
+          </a>
+          <a href="#/experiment-reports" class="nav-item" data-route="experiment-reports">
+            <span class="nav-dot"></span> Experiment Reports
+          </a>
+          <a href="#/advanced-research-lab" class="nav-item" data-route="advanced-research-lab">
+            <span class="nav-dot"></span> Advanced Research Lab
+          </a>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-label">Curriculum</div>
+          <a href="#/concept-explorer" class="nav-item" data-route="concept-explorer">
+            <span class="nav-dot"></span> Concept Explorer
+          </a>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="api-status-pill" id="api-health-pill">
+          <span class="status-led"></span>
+          <span id="api-health-text">Connecting to Java API...</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="sidebar-toggle-btn" class="icon-btn mobile-only" aria-label="Open navigation">
+            &#9776;
+          </button>
+          <div class="topbar-title-wrap">
+            <h1 id="workspace-title" class="workspace-title">Command Centre</h1>
+            <span id="workspace-subtitle" class="workspace-subtitle">Live Queue &amp; Fair Allocation Telemetry</span>
+          </div>
+        </div>
+
+        <div class="topbar-telemetry">
+          <div class="telemetry-chip" title="Active Domain">
+            <span class="chip-label">Domain</span>
+            <span id="top-domain-badge" class="chip-value">&mdash;</span>
+          </div>
+          <div class="telemetry-chip" title="Active Scheduling Policy">
+            <span class="chip-label">Policy</span>
+            <span id="top-policy-badge" class="chip-value">&mdash;</span>
+          </div>
+          <div class="telemetry-chip mono" title="Active AFAS Weights (Urgency / Aging / Fairness Debt)">
+            <span class="chip-label">Weights</span>
+            <span id="top-weights-badge" class="chip-value">0.50 / 0.30 / 0.20</span>
+          </div>
+          <button id="refresh-clock-btn" class="btn btn-ghost btn-sm" title="Refresh Java Engine Snapshot & Aging">
+            &#8635; Refresh
+          </button>
+          <button id="page-tour-btn" class="btn btn-secondary btn-sm" title="Take an interactive guided tour of this page">
+            ? Page Tour
+          </button>
+          <button id="companion-toggle-btn" class="btn btn-accent-outline btn-sm" title="Toggle Java Concept Companion">
+            &#9881; Java Companion
+          </button>
+        </div>
+      </header>
+
+      <div id="recovery-banner" class="recovery-banner" hidden></div>
+
+      <main id="workspace-root" class="workspace-root" tabindex="-1">
+        <!-- Active workspace renders here -->
+      </main>
+    </div>
+  </div>
+
+  <!-- Floating Minimized Companion Pill -->
+  <button id="companion-pill" class="companion-pill" title="Open Java Concept Companion">
+    <span class="companion-badge">JAVA</span>
+    <span>Concept Companion</span>
+  </button>
+
+  <!-- Floating Java Concept Companion Overlay -->
+  <aside id="concept-companion" class="companion-panel" hidden aria-label="Java Concept Companion">
+    <div id="companion-drag-handle" class="companion-header">
+      <div class="companion-title-group">
+        <span class="companion-badge">JAVA</span>
+        <span class="companion-title">Concept Companion</span>
+      </div>
+      <div class="companion-header-actions">
+        <button id="companion-inspect-btn" class="btn btn-sm btn-primary" title="Click any highlighted control to inspect its Java implementation">
+          Inspect Target
+        </button>
+        <button id="companion-min-btn" class="icon-btn" title="Minimize to pill" aria-label="Minimize to pill">&minus;</button>
+        <button id="companion-close-btn" class="icon-btn" title="Close to pill" aria-label="Close companion">&times;</button>
+      </div>
+    </div>
+    <div id="companion-body" class="companion-body">
+      <p class="muted">Click <strong>Inspect Target</strong> and select any highlighted control in the workspace, or choose a component below.</p>
+      <div id="companion-component-list" class="companion-list"></div>
+      <div id="companion-detail" class="companion-detail" hidden></div>
+    </div>
+  </aside>
+
+  <!-- Interactive Per-Page Tour Overlay -->
+  <div id="tour-overlay" class="tour-overlay" hidden>
+    <div id="tour-card" class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title">
+      <div class="tour-card-header">
+        <span id="tour-step-indicator" class="badge badge-info mono">Step 1 of 4</span>
+        <button id="tour-close-btn" class="icon-btn" aria-label="Close tour">&times;</button>
+      </div>
+      <h3 id="tour-title" class="tour-card-title">Tour</h3>
+      <p id="tour-body" class="tour-card-body"></p>
+      <div class="tour-card-footer">
+        <button id="tour-prev-btn" class="btn btn-sm btn-secondary">&larr; Back</button>
+        <button id="tour-next-btn" class="btn btn-sm btn-primary">Next &rarr;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Modal Container -->
+  <div id="modal-backdrop" class="modal-backdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-header">
+        <h2 id="modal-title" class="modal-title">Dialog</h2>
+        <button id="modal-close-btn" class="icon-btn" aria-label="Close modal">&times;</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+      <div id="modal-footer" class="modal-footer"></div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

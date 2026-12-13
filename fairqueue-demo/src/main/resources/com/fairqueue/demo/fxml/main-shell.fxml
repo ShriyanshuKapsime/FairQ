@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane fx:id="shellRootStack"
+           xmlns="http://javafx.com/javafx/24"
+           xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="com.fairqueue.demo.controller.MainShellController"
+           styleClass="app-root">
+<BorderPane>
+
+    <!-- Persistent Navigation Sidebar -->
+    <left>
+        <VBox styleClass="sidebar" spacing="6" prefWidth="232">
+            <padding>
+                <Insets top="20" right="14" bottom="20" left="14"/>
+            </padding>
+
+            <Label text="FAIRQUEUE" styleClass="brand-title"/>
+            <Label text="Operations &amp; Scheduling Engine" styleClass="brand-subtitle"/>
+            <Separator styleClass="sidebar-separator"/>
+
+            <Label text="OPERATIONAL WORKSPACES" styleClass="nav-section-label"/>
+
+            <Button fx:id="navCommandCentreBtn" text="Command Centre"
+                    onAction="#handleShowCommandCentre"
+                    maxWidth="Infinity" styleClass="nav-item, nav-item-active"/>
+
+            <Button fx:id="navAllocationExplorerBtn" text="Allocation Explorer"
+                    onAction="#handleShowAllocationExplorer"
+                    maxWidth="Infinity" styleClass="nav-item"/>
+
+            <Button fx:id="navFairnessTimelineBtn" text="Fairness Timeline"
+                    onAction="#handleShowFairnessTimeline"
+                    maxWidth="Infinity" styleClass="nav-item"/>
+
+            <Separator styleClass="sidebar-separator"/>
+            <Label text="CONFIGURATION &amp; ANALYSIS" styleClass="nav-section-label"/>
+
+            <Button fx:id="navDomainExplorerBtn" text="Domain Explorer"
+                    onAction="#handleShowDomainExplorer"
+                    maxWidth="Infinity" styleClass="nav-item"/>
+
+            <Button fx:id="navAhpPolicyStudioBtn" text="AHP Policy Studio"
+                    onAction="#handleShowAhpPolicyStudio"
+                    maxWidth="Infinity" styleClass="nav-item"/>
+
+            <Button fx:id="navPolicyComparisonBtn" text="Policy Comparison"
+                    onAction="#handleShowPolicyComparison"
+                    maxWidth="Infinity" styleClass="nav-item"/>
+
+            <Separator styleClass="sidebar-separator"/>
+            <Label text="EXPERIMENTS &amp; LEARNING" styleClass="nav-section-label"/>
+
+            <Button fx:id="navScenarioBuilderBtn" text="Scenario Builder"
+                    onAction="#handleShowScenarioBuilder"
+                    maxWidth="Infinity" styleClass="nav-item"/>
+
+            <Button fx:id="navExperimentLabBtn" text="Experiment Lab"
+                    onAction="#handleShowExperimentLab"
+                    maxWidth="Infinity" styleClass="nav-item"/>
+
+            <Button fx:id="navExperimentReportsBtn" text="Experiment Reports"
+                    onAction="#handleShowExperimentReports"
+                    maxWidth="Infinity" styleClass="nav-item"/>
+
+            <Button fx:id="navAdvancedResearchLabBtn" text="Advanced Research Lab"
+                    onAction="#handleShowAdvancedResearchLab"
+                    maxWidth="Infinity" styleClass="nav-item"/>
+
+            <Button fx:id="navConceptExplorerBtn" text="Concept Explorer"
+                    onAction="#handleShowConceptExplorer"
+                    maxWidth="Infinity" styleClass="nav-item"/>
+
+            <VBox VBox.vgrow="ALWAYS"/>
+            <Separator styleClass="sidebar-separator"/>
+            <Label text="Phase 6 Research Platform" styleClass="sidebar-footer-title"/>
+            <Label text="Parameter sweeps • Heatmaps • Pareto frontier • JSON persistence • OOP Companion" wrapText="true" styleClass="sidebar-footer-note"/>
+        </VBox>
+    </left>
+
+    <!-- Header + Active Workspace Host -->
+    <center>
+        <BorderPane styleClass="workspace-container">
+            <top>
+                <VBox spacing="8" styleClass="top-shell-bar">
+                    <padding>
+                        <Insets top="14" right="24" bottom="10" left="24"/>
+                    </padding>
+                    <HBox spacing="12" alignment="CENTER_LEFT">
+                        <Label fx:id="activePolicyLabel" text="Policy: -" styleClass="meta-pill"/>
+                        <Label fx:id="activeResourcePolicyLabel" text="Resource Strategy: -" styleClass="meta-pill"/>
+                        <Label fx:id="activeProfileLabel" text="Domain: -" styleClass="meta-pill"/>
+                    </HBox>
+                    <Label fx:id="statusBannerLabel"
+                           text="Engine ready. Choose a domain in Domain Explorer, tune AHP weights, or operate the live queue."
+                           maxWidth="Infinity"
+                           wrapText="true"
+                           styleClass="status-banner, status-ok"/>
+                </VBox>
+            </top>
+            <center>
+                <StackPane fx:id="workspaceHost"/>
+            </center>
+        </BorderPane>
+    </center>
+
+</BorderPane>
+</StackPane>

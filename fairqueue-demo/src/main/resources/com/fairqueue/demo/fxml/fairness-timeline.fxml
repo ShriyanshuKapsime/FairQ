@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<ScrollPane xmlns="http://javafx.com/javafx/24"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.fairqueue.demo.controller.FairnessTimelineController"
+            fitToWidth="true"
+            styleClass="workspace-scroll">
+
+    <VBox spacing="14" styleClass="workspace-container">
+        <padding>
+            <Insets top="14" right="24" bottom="24" left="24"/>
+        </padding>
+
+        <VBox spacing="2" styleClass="panel">
+            <Label text="Fairness Timeline — Engine-Recorded Request History" styleClass="page-title"/>
+            <Label text="Inspect chronological lifecycle, eligibility, bypass, fairness-debt, and resource events recorded directly by the engine."
+                   styleClass="muted-subtitle" wrapText="true"/>
+            <Label fx:id="emptyStateLabel"
+                   text="No requests registered yet. Register requests in Command Centre to inspect their recorded fairness timeline."
+                   styleClass="empty-banner"
+                   wrapText="true"/>
+        </VBox>
+
+        <HBox spacing="14">
+            <VBox spacing="8" styleClass="panel" prefWidth="300">
+                <Label text="Requests" styleClass="panel-title"/>
+                <TextField fx:id="filterField" promptText="Filter by ID, label, or status..."/>
+                <ListView fx:id="requestListView" prefHeight="490"/>
+            </VBox>
+
+            <VBox spacing="12" HBox.hgrow="ALWAYS">
+                <HBox spacing="12" alignment="CENTER_LEFT" styleClass="panel">
+                    <VBox spacing="4">
+                        <Label fx:id="selectedReqHeaderLabel" text="No request selected" styleClass="panel-title"/>
+                        <Label fx:id="selectedReqMetaLabel"
+                               text="Select a request to view its recorded lifecycle."
+                               wrapText="true"
+                               styleClass="muted-subtitle"/>
+                    </VBox>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="selectedReqDebtLabel" text="Current Debt: —" styleClass="meta-pill"/>
+                </HBox>
+
+                <VBox spacing="8" styleClass="panel">
+                    <Label text="Recorded Event Sequence" styleClass="panel-title"/>
+                    <TableView fx:id="timelineTable" prefHeight="460">
+                        <columnResizePolicy>
+                            <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+                        </columnResizePolicy>
+                        <columns>
+                            <TableColumn fx:id="evSeqCol" text="Seq" prefWidth="55"/>
+                            <TableColumn fx:id="evTimeCol" text="Time" prefWidth="75"/>
+                            <TableColumn fx:id="evTypeCol" text="Event Type" prefWidth="200"/>
+                            <TableColumn fx:id="evResourceCol" text="Resource" prefWidth="85"/>
+                            <TableColumn fx:id="evDebtCol" text="Debt" prefWidth="70"/>
+                            <TableColumn fx:id="evOppCol" text="Opp #" prefWidth="60"/>
+                            <TableColumn fx:id="evDetailCol" text="Engine Explanation" prefWidth="360"/>
+                        </columns>
+                    </TableView>
+                </VBox>
+            </VBox>
+        </HBox>
+    </VBox>
+</ScrollPane>

@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<ScrollPane xmlns="http://javafx.com/javafx/24"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.fairqueue.demo.controller.ConceptExplorerController"
+            fitToWidth="true"
+            styleClass="workspace-scroll">
+
+    <VBox spacing="14" styleClass="workspace-container">
+        <padding>
+            <Insets top="14" right="24" bottom="24" left="24"/>
+        </padding>
+
+        <!-- Header -->
+        <HBox alignment="CENTER_LEFT" spacing="12" styleClass="panel">
+            <VBox spacing="2">
+                <Label text="Concept Explorer — FairQueue Scheduling &amp; Algorithm Companion" styleClass="page-title"/>
+                <Label text="Structured learning guide mapping queue theory, AFAS, AHP, and resource matching directly to FairQueue classes and workspaces."
+                       styleClass="muted-subtitle" wrapText="true"/>
+            </VBox>
+            <Region HBox.hgrow="ALWAYS"/>
+            <TextField fx:id="searchField" promptText="Filter concepts by keyword..." prefWidth="240"/>
+        </HBox>
+
+        <HBox spacing="14">
+            <!-- Left: Concept Topics -->
+            <VBox spacing="8" styleClass="panel" prefWidth="310">
+                <Label text="FairQueue &amp; OOP Concepts (13)" styleClass="panel-title"/>
+                <ListView fx:id="conceptListView" prefHeight="460"/>
+            </VBox>
+
+            <!-- Right: Detailed Concept Card + Interactive Educational Calculator -->
+            <VBox spacing="14" HBox.hgrow="ALWAYS">
+                <VBox spacing="10" styleClass="panel">
+                    <HBox alignment="CENTER_LEFT" spacing="10">
+                        <VBox spacing="2" HBox.hgrow="ALWAYS">
+                            <Label fx:id="conceptCategoryLabel" text="CATEGORY" styleClass="nav-section-label"/>
+                            <Label fx:id="conceptTitleLabel" text="Select a Concept" styleClass="panel-title"/>
+                        </VBox>
+                        <Button fx:id="openRelatedWorkspaceBtn" text="Open Related Workspace" onAction="#handleOpenRelatedWorkspace" styleClass="btn-secondary"/>
+                    </HBox>
+
+                    <Label text="Concept Summary" styleClass="field-label"/>
+                    <Label fx:id="conceptSummaryLabel" text="—" wrapText="true"/>
+
+                    <Label text="Mathematical Formula / Rule" styleClass="field-label"/>
+                    <Label fx:id="conceptFormulaLabel" text="—" wrapText="true" styleClass="explanation-box" maxWidth="Infinity"/>
+
+                    <Label text="Concrete Example" styleClass="field-label"/>
+                    <Label fx:id="conceptExampleLabel" text="—" wrapText="true"/>
+
+                    <Label text="FairQueue Repository Implementation" styleClass="field-label"/>
+                    <Label fx:id="conceptImplementationLabel" text="—" wrapText="true" styleClass="meta-pill" maxWidth="Infinity"/>
+                </VBox>
+
+                <!-- Interactive Educational AFAS Calculator -->
+                <VBox spacing="10" styleClass="panel">
+                    <HBox alignment="CENTER_LEFT" spacing="10">
+                        <Label text="Interactive AFAS Score Sandbox (Educational Tool Only — Does Not Modify Live Queue)" styleClass="panel-title"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Button text="Use Active Engine Weights" onAction="#handleLoadActiveEngineWeights" styleClass="btn-secondary"/>
+                    </HBox>
+                    <Label text="Uses core PriorityCalculator.calculateAfasScore(U, A, F, WeightProfile) to show step-by-step weighted contributions."
+                           styleClass="muted-subtitle" wrapText="true"/>
+                    <HBox spacing="10" alignment="BOTTOM_LEFT">
+                        <VBox spacing="2" prefWidth="95">
+                            <Label text="Urgency U [0-1]" styleClass="field-label"/>
+                            <TextField fx:id="calcUField" text="0.80"/>
+                        </VBox>
+                        <VBox spacing="2" prefWidth="95">
+                            <Label text="Aging A [0-1]" styleClass="field-label"/>
+                            <TextField fx:id="calcAField" text="0.50"/>
+                        </VBox>
+                        <VBox spacing="2" prefWidth="95">
+                            <Label text="Debt F [0-1]" styleClass="field-label"/>
+                            <TextField fx:id="calcFField" text="0.40"/>
+                        </VBox>
+                        <VBox spacing="2" prefWidth="85">
+                            <Label text="wU" styleClass="field-label"/>
+                            <TextField fx:id="calcWuField" text="0.50"/>
+                        </VBox>
+                        <VBox spacing="2" prefWidth="85">
+                            <Label text="wA" styleClass="field-label"/>
+                            <TextField fx:id="calcWaField" text="0.30"/>
+                        </VBox>
+                        <VBox spacing="2" prefWidth="85">
+                            <Label text="wF" styleClass="field-label"/>
+                            <TextField fx:id="calcWfField" text="0.20"/>
+                        </VBox>
+                        <Button text="Calculate AFAS Score" onAction="#handleCalculateAfasScore" styleClass="btn-primary"/>
+                    </HBox>
+                    <Label fx:id="calcResultLabel" text="S(i) = —" wrapText="true" styleClass="status-banner, status-ok" maxWidth="Infinity"/>
+                </VBox>
+            </VBox>
+        </HBox>
+
+        <!-- Java OOP Curriculum & Source-Backed Component Inspector -->
+        <VBox spacing="10" styleClass="panel">
+            <HBox alignment="CENTER_LEFT" spacing="10">
+                <Label text="Java OOP Syllabus Explorer (Modules 1–5) &amp; Component Source Browser" styleClass="panel-title"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label text="Syllabus Module:" styleClass="field-label"/>
+                <javafx.scene.control.ComboBox fx:id="syllabusModuleCombo" prefWidth="340" onAction="#handleSyllabusFilterChanged"/>
+            </HBox>
+            <HBox spacing="14">
+                <VBox spacing="6" prefWidth="320">
+                    <Label text="Mapped FairQueue Components" styleClass="field-label"/>
+                    <ListView fx:id="componentDescriptorListView" prefHeight="240"/>
+                </VBox>
+                <VBox spacing="8" HBox.hgrow="ALWAYS">
+                    <Label fx:id="compDetailTitleLabel" text="Select a component to inspect its OOP mapping &amp; source code" styleClass="field-label"/>
+                    <Label fx:id="compConceptSummaryLabel" text="—" wrapText="true" styleClass="explanation-box" maxWidth="Infinity"/>
+                    <javafx.scene.control.TextArea fx:id="compSourcePreviewArea" editable="false" prefHeight="145" styleClass="code-viewer"/>
+                </VBox>
+                <VBox spacing="8" prefWidth="320">
+                    <Label text="Interactive Concept Check" styleClass="field-label"/>
+                    <Label fx:id="explorerQuizQuestionLabel" text="Select a component above to test understanding." wrapText="true"/>
+                    <javafx.scene.control.ComboBox fx:id="explorerQuizOptionsCombo" maxWidth="Infinity"/>
+                    <Button fx:id="explorerCheckQuizBtn" text="Check Answer" onAction="#handleCheckExplorerQuiz" styleClass="btn-secondary"/>
+                    <Label fx:id="explorerQuizFeedbackLabel" text="—" wrapText="true"/>
+                </VBox>
+            </HBox>
+        </VBox>
+    </VBox>
+</ScrollPane>

@@ -1,0 +1,330 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.chart.BarChart?>
+<?import javafx.scene.chart.CategoryAxis?>
+<?import javafx.scene.chart.LineChart?>
+<?import javafx.scene.chart.NumberAxis?>
+<?import javafx.scene.chart.ScatterChart?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.ProgressBar?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<ScrollPane xmlns="http://javafx.com/javafx/24"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.fairqueue.demo.controller.AdvancedResearchLabController"
+            fitToWidth="true"
+            styleClass="workspace-scroll">
+
+    <VBox spacing="14" styleClass="workspace-container">
+        <padding>
+            <Insets top="14" right="24" bottom="24" left="24"/>
+        </padding>
+
+        <!-- Header -->
+        <HBox alignment="CENTER_LEFT" spacing="12" styleClass="panel">
+            <VBox spacing="2" HBox.hgrow="ALWAYS">
+                <Label text="Advanced Research Lab — Parameter Sweeps, Heatmaps &amp; Pareto Trade-Offs" styleClass="page-title"/>
+                <Label text="Systematically evaluate multi-dimensional scheduling sensitivity, workload scaling, capacity shifts, Pareto efficiency, and research exports."
+                       styleClass="muted-subtitle" wrapText="true"/>
+            </VBox>
+            <Button fx:id="previewSweepBtn" text="Preview Combinations" onAction="#handlePreviewSweep" styleClass="btn-secondary"/>
+            <Button fx:id="runSweepBtn" text="Run Research Sweep" onAction="#handleRunSweep" styleClass="btn-primary"/>
+            <Button fx:id="cancelSweepBtn" text="Cancel" onAction="#handleCancelSweep" disable="true" styleClass="btn-danger-outline"/>
+            <Button fx:id="saveSweepBtn" text="Save Sweep" onAction="#handleSaveSweep" disable="true" styleClass="btn-secondary"/>
+        </HBox>
+
+        <!-- Quick Methodology & Parameter Reference -->
+        <VBox spacing="4" styleClass="explanation-box">
+            <Label text="Methodology Notes: Load Multiplier M_load compresses request arrival offsets (t_new = round(t / M_load)); Duration Multiplier scales service lengths; Weight Grid explores all simplex points wU + wA + wF = 1.0." wrapText="true"/>
+            <Label text="Pareto Optimality minimizes Avg Wait, p95 Wait, and Starvation while maximizing Jain's Fairness Index (and optional Throughput/hr). All insights are computed deterministically from measured results." wrapText="true" styleClass="muted-subtitle"/>
+        </VBox>
+
+        <!-- Sweep Setup & Parameter Matrix -->
+        <VBox spacing="10" styleClass="panel">
+            <Label text="1. Multi-Dimensional Parameter Sweep Configuration" styleClass="panel-title"/>
+
+            <HBox spacing="10">
+                <VBox spacing="2" HBox.hgrow="ALWAYS">
+                    <Label text="Sweep Title" styleClass="field-label"/>
+                    <TextField fx:id="sweepNameField" text="AFAS Multi-Factor Sensitivity Study"/>
+                </VBox>
+                <VBox spacing="2" prefWidth="200">
+                    <Label text="Domain Profile" styleClass="field-label"/>
+                    <ComboBox fx:id="domainCombo" maxWidth="Infinity" onAction="#handleDomainChanged"/>
+                </VBox>
+                <VBox spacing="2" prefWidth="220">
+                    <Label text="Workload Scenario" styleClass="field-label"/>
+                    <ComboBox fx:id="scenarioCombo" maxWidth="Infinity"/>
+                </VBox>
+                <VBox spacing="2" prefWidth="220">
+                    <Label text="Sweep Dimension Type" styleClass="field-label"/>
+                    <ComboBox fx:id="sweepTypeCombo" maxWidth="Infinity" onAction="#handleSweepTypeChanged"/>
+                </VBox>
+            </HBox>
+
+            <HBox spacing="10">
+                <VBox spacing="2" prefWidth="170">
+                    <Label text="Primary Weight Axis" styleClass="field-label"/>
+                    <ComboBox fx:id="weightCriterionCombo" maxWidth="Infinity"/>
+                </VBox>
+                <VBox spacing="2" HBox.hgrow="ALWAYS">
+                    <Label text="Single Weight Values (CSV)" styleClass="field-label"/>
+                    <TextField fx:id="singleWeightValuesField" text="0.10, 0.30, 0.50, 0.70, 0.90">
+                        <tooltip>
+                            <Tooltip text="Values in [0.0, 1.0]; remaining weights keep their base ratio."/>
+                        </tooltip>
+                    </TextField>
+                </VBox>
+                <VBox spacing="2" prefWidth="115">
+                    <Label text="Grid Step" styleClass="field-label"/>
+                    <TextField fx:id="weightGridStepField" text="0.25">
+                        <tooltip>
+                            <Tooltip text="Must evenly divide 1.0 (e.g. 0.5, 0.25, 0.20, 0.10)."/>
+                        </tooltip>
+                    </TextField>
+                </VBox>
+                <VBox spacing="2" HBox.hgrow="ALWAYS">
+                    <Label text="Arrival Load Multipliers (CSV)" styleClass="field-label"/>
+                    <TextField fx:id="arrivalLoadsField" text="0.75, 1.00, 1.50"/>
+                </VBox>
+                <VBox spacing="2" HBox.hgrow="ALWAYS">
+                    <Label text="Resource Capacities (CSV)" styleClass="field-label"/>
+                    <TextField fx:id="resourceCapacitiesField" text="2, 3, 5"/>
+                </VBox>
+                <VBox spacing="2" HBox.hgrow="ALWAYS">
+                    <Label text="Duration Multipliers (CSV)" styleClass="field-label"/>
+                    <TextField fx:id="durationMultipliersField" text="0.75, 1.00, 1.50"/>
+                </VBox>
+            </HBox>
+
+            <HBox spacing="10">
+                <VBox spacing="2" prefWidth="210">
+                    <Label text="Base Weight Profile" styleClass="field-label"/>
+                    <ComboBox fx:id="baseWeightProfileCombo" maxWidth="Infinity"/>
+                </VBox>
+                <VBox spacing="2" prefWidth="195">
+                    <Label text="Resource Selection" styleClass="field-label"/>
+                    <ComboBox fx:id="resourceStrategyCombo" maxWidth="Infinity"/>
+                </VBox>
+                <VBox spacing="2" prefWidth="150">
+                    <Label text="Execution Mode" styleClass="field-label"/>
+                    <ComboBox fx:id="modeCombo" maxWidth="Infinity" onAction="#handleModeChanged"/>
+                </VBox>
+                <VBox spacing="2" prefWidth="75">
+                    <Label text="Offline Res" styleClass="field-label"/>
+                    <TextField fx:id="offlineCountField" text="0"/>
+                </VBox>
+                <VBox spacing="2" prefWidth="75">
+                    <Label text="Aging (s)" styleClass="field-label"/>
+                    <TextField fx:id="agingSatField" text="180"/>
+                </VBox>
+                <VBox spacing="2" prefWidth="65">
+                    <Label text="Max Debt" styleClass="field-label"/>
+                    <TextField fx:id="maxDebtField" text="5"/>
+                </VBox>
+                <VBox spacing="2" prefWidth="75">
+                    <Label text="Urgent ≥" styleClass="field-label"/>
+                    <TextField fx:id="urgentThresholdField" text="0.75"/>
+                </VBox>
+                <VBox spacing="2" prefWidth="75">
+                    <Label text="Starve (s)" styleClass="field-label"/>
+                    <TextField fx:id="starvationThresholdField" text="120"/>
+                </VBox>
+                <VBox spacing="2" prefWidth="65">
+                    <Label text="Reps" styleClass="field-label"/>
+                    <TextField fx:id="repetitionsField" text="1"/>
+                </VBox>
+                <VBox spacing="2" prefWidth="85">
+                    <Label text="Seed" styleClass="field-label"/>
+                    <TextField fx:id="seedField" text="42"/>
+                </VBox>
+                <VBox spacing="2" prefWidth="70">
+                    <Label text="Arr Var" styleClass="field-label"/>
+                    <TextField fx:id="arrivalVarField" text="0.20"/>
+                </VBox>
+                <VBox spacing="2" prefWidth="70">
+                    <Label text="Dur Var" styleClass="field-label"/>
+                    <TextField fx:id="durationVarField" text="0.15"/>
+                </VBox>
+                <VBox spacing="2" prefWidth="75">
+                    <Label text="Combo Cap" styleClass="field-label"/>
+                    <TextField fx:id="maxCombosField" text="120"/>
+                </VBox>
+            </HBox>
+
+            <HBox spacing="14" alignment="CENTER_LEFT">
+                <Label text="Policies:" styleClass="field-label"/>
+                <CheckBox fx:id="cbAfas" text="FairQueue AFAS" selected="true"/>
+                <CheckBox fx:id="cbFcfs" text="FCFS" selected="true"/>
+                <CheckBox fx:id="cbStaticPriority" text="Static Priority" selected="true"/>
+                <CheckBox fx:id="cbAgingOnly" text="Aging Only"/>
+                <CheckBox fx:id="cbAgingDebt" text="Aging + Debt"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <CheckBox fx:id="cbParetoThroughput" text="Include Throughput/hr in Pareto Objectives" selected="true"/>
+            </HBox>
+
+            <!-- Preview & Execution Progress -->
+            <HBox spacing="12" alignment="CENTER_LEFT" styleClass="metric-cell">
+                <Label fx:id="previewSummaryLabel" text="Click Preview Combinations to validate ranges and combination count." HBox.hgrow="ALWAYS" wrapText="true"/>
+                <ProgressBar fx:id="sweepProgressBar" progress="0.0" prefWidth="210"/>
+                <Label fx:id="progressStatusLabel" text="Idle" styleClass="meta-pill"/>
+            </HBox>
+        </VBox>
+
+        <!-- Main Visualization & Research Analytics Tabs -->
+        <TabPane fx:id="researchTabPane" tabClosingPolicy="UNAVAILABLE" prefHeight="510">
+            <tabs>
+                <Tab text="Sensitivity &amp; Scaling Charts">
+                    <VBox spacing="10" styleClass="panel">
+                        <HBox spacing="10" alignment="CENTER_LEFT">
+                            <Label text="Metric on Trend Chart:" styleClass="field-label"/>
+                            <ComboBox fx:id="chartMetricCombo" prefWidth="240" onAction="#handleChartSelectionChanged"/>
+                            <Region HBox.hgrow="ALWAYS"/>
+                            <Label fx:id="activeSweepBadge" text="No sweep executed yet" styleClass="meta-pill"/>
+                        </HBox>
+                        <HBox spacing="12" VBox.vgrow="ALWAYS">
+                            <LineChart fx:id="sensitivityLineChart" title="Parameter Sensitivity Across Combinations" HBox.hgrow="ALWAYS" animated="false" prefHeight="390">
+                                <xAxis>
+                                    <CategoryAxis fx:id="lineXAxis" label="Parameter Combination"/>
+                                </xAxis>
+                                <yAxis>
+                                    <NumberAxis fx:id="lineYAxis" label="Metric Value"/>
+                                </yAxis>
+                            </LineChart>
+                            <BarChart fx:id="policyComparisonBarChart" title="Selected Combination Policy Comparison (Avg Wait &amp; Starvation)" HBox.hgrow="ALWAYS" animated="false" prefHeight="390">
+                                <xAxis>
+                                    <CategoryAxis label="Scheduling Policy"/>
+                                </xAxis>
+                                <yAxis>
+                                    <NumberAxis label="Avg Wait (s) / Starved"/>
+                                </yAxis>
+                            </BarChart>
+                        </HBox>
+                    </VBox>
+                </Tab>
+
+                <Tab text="Interactive Heatmap Matrix">
+                    <VBox spacing="10" styleClass="panel">
+                        <HBox spacing="10" alignment="CENTER_LEFT">
+                            <Label text="Policy:" styleClass="field-label"/>
+                            <ComboBox fx:id="heatmapPolicyCombo" prefWidth="200" onAction="#handleHeatmapSelectionChanged"/>
+                            <Label text="Metric:" styleClass="field-label"/>
+                            <ComboBox fx:id="heatmapMetricCombo" prefWidth="220" onAction="#handleHeatmapSelectionChanged"/>
+                            <Region HBox.hgrow="ALWAYS"/>
+                            <Label fx:id="heatmapHoverLabel" text="Hover or click any heatmap cell to inspect exact values and drill down." styleClass="explanation-box"/>
+                        </HBox>
+                        <Label fx:id="heatmapTitleLabel" text="Heatmap Matrix" styleClass="panel-title"/>
+                        <ScrollPane fitToWidth="false" prefHeight="360">
+                            <GridPane fx:id="heatmapGrid" hgap="4" vgap="4">
+                                <padding>
+                                    <Insets top="8" right="8" bottom="8" left="8"/>
+                                </padding>
+                            </GridPane>
+                        </ScrollPane>
+                    </VBox>
+                </Tab>
+
+                <Tab text="Pareto Frontier &amp; Trade-Offs">
+                    <VBox spacing="10" styleClass="panel">
+                        <HBox spacing="10" alignment="CENTER_LEFT">
+                            <Label text="Pareto Frontier Analysis" styleClass="panel-title"/>
+                            <CheckBox fx:id="cbParetoOnly" text="Show Pareto-Efficient Only" onAction="#handleParetoFilterChanged"/>
+                            <Region HBox.hgrow="ALWAYS"/>
+                            <Label fx:id="paretoSummaryLabel" text="No Pareto analysis available yet." styleClass="meta-pill"/>
+                        </HBox>
+                        <HBox spacing="12" VBox.vgrow="ALWAYS">
+                            <TableView fx:id="paretoTable" HBox.hgrow="ALWAYS" prefHeight="370">
+                                <columnResizePolicy>
+                                    <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+                                </columnResizePolicy>
+                                <columns>
+                                    <TableColumn fx:id="pColStatus" text="Pareto" prefWidth="85"/>
+                                    <TableColumn fx:id="pColCombo" text="Combo" prefWidth="145"/>
+                                    <TableColumn fx:id="pColPolicy" text="Policy" prefWidth="120"/>
+                                    <TableColumn fx:id="pColAvgWait" text="Avg Wait" prefWidth="75"/>
+                                    <TableColumn fx:id="pColP95" text="p95 Wait" prefWidth="75"/>
+                                    <TableColumn fx:id="pColStarved" text="Starved" prefWidth="65"/>
+                                    <TableColumn fx:id="pColJain" text="Jain J" prefWidth="75"/>
+                                    <TableColumn fx:id="pColThroughput" text="Thru/hr" prefWidth="75"/>
+                                    <TableColumn fx:id="pColNote" text="Dominance Note" prefWidth="210"/>
+                                </columns>
+                            </TableView>
+                            <ScatterChart fx:id="paretoScatterChart" title="Wait vs Jain's Fairness Trade-Off" prefWidth="360" animated="false">
+                                <xAxis>
+                                    <NumberAxis label="Avg Waiting Time (s) [Lower is Better]"/>
+                                </xAxis>
+                                <yAxis>
+                                    <NumberAxis label="Jain's Fairness Index [Higher is Better]"/>
+                                </yAxis>
+                            </ScatterChart>
+                        </HBox>
+                    </VBox>
+                </Tab>
+
+                <Tab text="Combination Drill-Down">
+                    <VBox spacing="10" styleClass="panel">
+                        <HBox spacing="10" alignment="CENTER_LEFT">
+                            <Label text="Combination Selector:" styleClass="field-label"/>
+                            <ComboBox fx:id="drillComboSelector" prefWidth="340" onAction="#handleDrillComboChanged"/>
+                            <Region HBox.hgrow="ALWAYS"/>
+                            <Button fx:id="openCombinationReportBtn" text="Inspect in Experiment Reports →" onAction="#handleOpenSelectedInExperimentReports" disable="true" styleClass="btn-secondary"/>
+                        </HBox>
+                        <Label fx:id="drillComboMetaLabel" text="Select an executed parameter combination to inspect full per-policy results." styleClass="explanation-box" wrapText="true"/>
+                        <TableView fx:id="drillPolicyTable" prefHeight="340">
+                            <columnResizePolicy>
+                                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+                            </columnResizePolicy>
+                            <columns>
+                                <TableColumn fx:id="dColPolicy" text="Policy" prefWidth="160"/>
+                                <TableColumn fx:id="dColDone" text="Done" prefWidth="75"/>
+                                <TableColumn fx:id="dColAvgWait" text="Avg Wait" prefWidth="85"/>
+                                <TableColumn fx:id="dColMedWait" text="Med Wait" prefWidth="85"/>
+                                <TableColumn fx:id="dColP95" text="p95 Wait" prefWidth="85"/>
+                                <TableColumn fx:id="dColMax" text="Max Wait" prefWidth="85"/>
+                                <TableColumn fx:id="dColUrgent" text="Urgent Resp" prefWidth="90"/>
+                                <TableColumn fx:id="dColStarved" text="Starved" prefWidth="65"/>
+                                <TableColumn fx:id="dColJain" text="Jain J" prefWidth="80"/>
+                                <TableColumn fx:id="dColUtil" text="Avail Util" prefWidth="85"/>
+                                <TableColumn fx:id="dColBypasses" text="Bypasses" prefWidth="70"/>
+                            </columns>
+                        </TableView>
+                    </VBox>
+                </Tab>
+            </tabs>
+        </TabPane>
+
+        <!-- Bottom Section: Research Insights, Saved Sweeps Archive & Exports -->
+        <HBox spacing="14">
+            <VBox spacing="8" styleClass="panel" HBox.hgrow="ALWAYS">
+                <Label text="2. Automated Rule-Based Research Insights (Factual Only)" styleClass="panel-title"/>
+                <ListView fx:id="insightsListView" prefHeight="190"/>
+            </VBox>
+
+            <VBox spacing="8" styleClass="panel" prefWidth="480">
+                <HBox spacing="8" alignment="CENTER_LEFT">
+                    <Label text="3. Saved Research Sweeps &amp; Exports" styleClass="panel-title"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Button fx:id="exportCsvBtn" text="Export CSV" onAction="#handleExportResearchCsv" disable="true" styleClass="btn-secondary"/>
+                    <Button fx:id="exportPdfBtn" text="Export PDF" onAction="#handleExportResearchPdf" disable="true" styleClass="btn-secondary"/>
+                    <Button fx:id="deleteSweepBtn" text="Delete" onAction="#handleDeleteSavedSweep" disable="true" styleClass="btn-danger-outline"/>
+                </HBox>
+                <ListView fx:id="savedSweepsListView" prefHeight="190"/>
+            </VBox>
+        </HBox>
+    </VBox>
+</ScrollPane>
